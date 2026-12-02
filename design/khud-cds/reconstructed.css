@@ -1,0 +1,34 @@
+.reconstructed {
+  background: #f4f7fc;
+  color: #0f1e36;
+  font-family: 'Be Vietnam Pro:Regular', system-ui, sans-serif;
+  margin: 0;
+}
+.reconstructed[data-screen^="53-"], .reconstructed[data-screen^="57-"] {
+  background: #f2f5fa;
+  font-family: 'Inter:Regular', system-ui, sans-serif;
+}
+.reconstructed.error-screen { background: #0b162c; }
+.screen-layout { position: relative; width: 100%; height: 100%; overflow: hidden; isolation: isolate; }
+.layer { position: absolute; box-sizing: border-box; margin: 0; }
+.layer-image { display: block; max-width: 100%; max-height: 100%; object-fit: contain; margin: auto; }
+.layer[data-name*="Logo"] .layer-image { border-radius: 22%; }
+button.layer { cursor: pointer; padding: 0; }
+button.layer:hover { box-shadow: inset 0 0 0 1px #2788ff; border-radius: 6px; }
+button.layer:focus-visible, input.layer:focus-visible { outline: 2px solid #2788ff; outline-offset: 2px; }
+input.layer:not([type=checkbox]), select.layer, textarea.layer { border: 1px solid #dce6f4; background: #fff; color: #0f1e36; border-radius: 8px; padding: 0 12px; font-size: 14px; }
+textarea.layer { padding-block: 9px; resize: none; }
+input.layer[type=checkbox] { cursor: pointer; z-index: 1; }
+label.layer > input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.layer[data-name*="dropzone"] ~ p, .layer[data-name*="dropzone"] ~ div .layer-image { pointer-events: none; }
+.layer[data-name="Thông tin hạn chót"] { background: #eef5ff; border-radius: 8px; }
+.layer[role="dialog"] { z-index: 1; }
+.layer[role="dialog"] p:first-child { color: #0f1e36; }
+.layer[role="dialog"] button[aria-label="Đóng"] { color: #6b7a93; font-size: 23px; }
+.layer[style*="background:#0b63e5"] > p, .layer[style*="background:#d92d20"] > p { color: #fff !important; }
+.layer[data-name="Điều hướng mobile"] { box-shadow: 0 -1px 0 #e2e9f3; }
+.radar-fill { position: absolute; inset: 0; clip-path: polygon(50% 0, 100% 35%, 80% 100%, 20% 97%, 0 35%); background: #59c1ff73; }
+.chart-segment { display: block; height: 2px; background: #0b63e5; transform-origin: left center; }
+.layer[data-name="Point center"] { border-radius: 50%; background: #0b63e5; }
+.layer[data-name^="Điểm "][style*="width:10px;height:10px"] { background: #c4defe; border-radius: 50%; }
+.demo-status { position: absolute; z-index: 20; right: 24px; bottom: 24px; padding: 12px 16px; border-radius: 9px; background: #0f1e36; color: #fff; font: 14px system-ui, sans-serif; }
