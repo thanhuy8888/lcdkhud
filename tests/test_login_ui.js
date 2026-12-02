@@ -67,7 +67,9 @@ assert(loginHtml.includes('aria-pressed="false"'), 'Nút mật khẩu thiếu ar
 assert(loginHtml.includes('login-submit-btn'), 'Thiếu nút submit Đăng nhập');
 assert(loginHtml.includes('Chưa có tài khoản? Vui lòng liên hệ BCH Liên chi đoàn.'), 'Thiếu ghi chú liên hệ BCH');
 
-// Bỏ emoji và rò rỉ kỹ thuật
+// Bỏ emoji, bỏ copy tĩnh "7 chi đoàn", không có nút Google giả và rò rỉ kỹ thuật
+assert(!loginHtml.includes('7 chi đoàn'), 'Không để số tĩnh "7 chi đoàn" ở trang đăng nhập');
+assert(!loginHtml.includes('Google'), 'Không đưa nút đăng nhập Google chưa tích hợp vào V1');
 assert(!loginHtml.includes('✉️'), 'Không được để emoji thư trong input email');
 assert(!loginHtml.includes('🔑'), 'Không được để emoji chìa khóa trong input');
 assert(!loginHtml.includes('👁️'), 'Không được để emoji mắt trong HTML tĩnh');
@@ -78,32 +80,39 @@ assert(!loginHtml.includes('demo-chip'), 'Không còn nút demo');
 
 console.log('✓ Trạng thái Ready (Form đăng nhập & Brand Panel): ĐẠT');
 
-// 2. Kiểm tra trạng thái Unconfigured & Loading
+// 2. Kiểm tra trạng thái Unconfigured & Loading (và Production không render input thủ công)
 authModule.status = 'unconfigured';
+ctx.window.APP_CONFIG = { APP_ENV: 'staging', IS_PROD: false, SUPABASE_URL: '', SUPABASE_ANON_KEY: '' };
 const uncfgHtml = authModule.renderTrangDangNhap();
 assert(uncfgHtml.includes('login-brand-panel'), 'Unconfigured state phải giữ brand panel');
 assert(uncfgHtml.includes('login-card-unconfigured'), 'Unconfigured state phải dùng card có kiểu đồng nhất');
+assert(uncfgHtml.includes('cfg_url'), 'Staging/local unconfigured cho phép nhập URL');
+
+ctx.window.APP_CONFIG = { APP_ENV: 'production', IS_PROD: true, CONFIG_ERROR: 'Thiếu biến Production' };
+const prodUncfgHtml = authModule.renderTrangDangNhap();
+assert(!prodUncfgHtml.includes('cfg_url'), 'Production không được render form nhập cấu hình localStorage thủ công');
+assert(prodUncfgHtml.includes('Thiếu biến Production'), 'Production thiếu env phải báo lỗi rõ');
 
 authModule.status = 'loading';
 const loadHtml = authModule.renderTrangDangNhap();
 assert(loadHtml.includes('login-brand-panel'), 'Loading state phải giữ brand panel');
 assert(loadHtml.includes('login-loading-spinner'), 'Loading state phải có spinner đồng bộ');
 
-console.log('✓ Trạng thái Chưa cấu hình & Đang tải xác thực: ĐẠT');
+console.log('✓ Trạng thái Chưa cấu hình (Staging/Prod) & Đang tải xác thực: ĐẠT');
 
-// 3. Kiểm tra CSS
+// 3. Kiểm tra CSS (KHUD CDS Ocean Tech tokens)
 assert(cssContent.includes('.login-layout'), 'CSS thiếu .login-layout');
 assert(cssContent.includes('grid-template-columns: 48fr 52fr') || cssContent.includes('48fr 52fr'), 'Bố cục desktop phải là tỉ lệ ~48/52');
-assert(cssContent.includes('#0C2948'), 'Cột nhận diện phải có nền navy #0C2948');
-assert(cssContent.includes('#F8FAFC'), 'Cột form nền sáng #F8FAFC');
+assert(cssContent.includes('#06132B'), 'Cột nhận diện phải dùng Ocean Tech navy #06132B');
+assert(cssContent.includes('#F4F7FC'), 'Cột form nền sáng KHUD CDS #F4F7FC');
 assert(cssContent.includes('max-width: 380px'), 'Form tối đa 380px');
 assert(cssContent.includes('height: 48px'), 'Input/Button chuẩn 48px');
 assert(cssContent.includes('font-size: 16px'), 'Input font-size 16px để chống auto-zoom trên iOS');
-assert(cssContent.includes('#1267A5'), 'Màu nút chính thương hiệu #1267A5');
+assert(cssContent.includes('#0B63E5'), 'Màu nút chính thương hiệu KHUD CDS #0B63E5');
 assert(cssContent.includes('@media (max-width: 960px)'), 'Thiếu breakpoint responsive 960px');
 assert(cssContent.includes('@media (max-width: 360px)'), 'Thiếu breakpoint co giãn cho màn hình nhỏ 360px/320px');
 
-console.log('✓ Quy chuẩn CSS bố cục, typography, màu sắc và responsive: ĐẠT');
+console.log('✓ Quy chuẩn CSS bố cục, typography, màu sắc Ocean Tech và responsive: ĐẠT');
 
 // 4. Kiểm tra tương tác toggle password
 const fakeBtn = {

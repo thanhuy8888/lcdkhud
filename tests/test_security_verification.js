@@ -99,12 +99,14 @@ vm.runInContext(vendorXlsx, ctx);
 const vendorSupabase = fs.readFileSync(path.join(__dirname, '../assets/vendor/supabase.js'), 'utf8');
 vm.runInContext(vendorSupabase, ctx);
 
-// 2. Nạp các module ứng dụng
-const appFiles = ['config', 'data', 'kpi', 'ui', 'auth', 'pages', 'nhansu', 'excel', 'sinhhoat', 'boot'];
+// 2. Nạp các module ứng dụng (và fixture cho test)
+const appFiles = ['config', 'data', 'kpi', 'validate', 'ui', 'auth', 'pages', 'nhansu', 'excel', 'sinhhoat', 'boot'];
 for (const file of appFiles) {
   const code = fs.readFileSync(path.join(__dirname, `../assets/${file}.js`), 'utf8');
   vm.runInContext(code, ctx);
 }
+const seedFixture = fs.readFileSync(path.join(__dirname, 'fixtures/seed_data.js'), 'utf8');
+vm.runInContext(seedFixture, ctx);
 
 // 3. Thực thi bộ test bên trong context
 const testScript = `

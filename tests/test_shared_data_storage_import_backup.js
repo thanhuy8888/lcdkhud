@@ -58,6 +58,7 @@ vm.createContext(ctx);
 for (const f of ['data.js', 'kpi.js', 'ui.js', 'auth.js', 'pages.js', 'nhansu.js', 'excel.js', 'sinhhoat.js']) {
   vm.runInContext(fs.readFileSync('assets/' + f, 'utf8'), ctx);
 }
+vm.runInContext(fs.readFileSync('tests/fixtures/seed_data.js', 'utf8'), ctx);
 vm.runInContext(`
   Object.assign(window, { dataApi, storageApi, auth, state, dryRunImport, thucThiImportBatch, hoanTacImportBatch, ngayISOChuan });
   Object.defineProperty(window, 'DB', { get: () => DB, set: v => { DB = v; }, configurable: true });
@@ -236,9 +237,10 @@ async function test(name, fn) {
     assert.strictEqual(removedChannel, true, 'Logout phải huỷ subscription Realtime');
   });
 
-  await test('boot.js selfCheck không ghi bất kỳ dữ liệu nào lên server', async () => {
+  await test('boot.js không ghi dữ liệu lên server & tự kiểm tra KPI/chuyên cần/nhập xuất đạt', async () => {
     let serverWrites = 0;
     ctx.getSupabaseClient = () => ({
+      auth: { getSession: async () => ({ data: { session: null }, error: null }), onAuthStateChange: () => {} },
       from() {
         return {
           insert() { serverWrites++; return this; },
@@ -248,10 +250,57 @@ async function test(name, fn) {
         };
       }
     });
-    // Chạy block selfCheck trong boot.js (cắt bỏ phần cuối auth.init)
-    const bootSrc = fs.readFileSync('assets/boot.js', 'utf8').split("if(typeof auth !== 'undefined')")[0];
+    const bootSrc = fs.readFileSync('assets/boot.js', 'utf8');
+    assert.strictEqual(/seed\(|LICH/.test(bootSrc), false, 'boot.js không được chứa dữ liệu mẫu cứng');
     vm.runInContext(bootSrc, ctx);
-    assert.strictEqual(serverWrites, 0, 'selfCheck không được gọi ghi lên Supabase');
+    assert.strictEqual(serverWrites, 0, 'boot.js không được gọi ghi lên Supabase');
+
+    // Chạy kiểm tra công thức KPI với fixture sạch
+    vm.runInContext(`
+      window.__SELF_CHECK_MODE__ = true;
+      try {
+        DB={cd:[{id:9,ma:'TEST',ten:'TEST',nganh:'',siSo:50,bt:'',sdt:'',diemTru:3}],
+          ns:[{id:1,ten:'A',vaiTro:'UV BCH',ban:'Thường trực',lop:'',sdt:'',mssv:'',fb:'',bch:1,theoDoi:[9]}],
+          hop:[{id:1,ten:'h1',ngay:'2026-01-05',noiDung:'',bienBan:''},{id:2,ten:'h2',ngay:'2026-01-12',noiDung:'',bienBan:''}],
+          dd:[{hopId:1,nsId:1,co:true,muon:false},{hopId:2,nsId:1,co:false,muon:false}],
+          kh:[{id:1,ma:'K1',ten:'k1',crit:'ct',ban:['Thường trực'],ptIds:[1],ptId:1,batDau:'2026-01-01',hanChot:'2026-02-01',tienDo:'xong',diem:10,chiTieu:20,donVi:'n',batBuoc:true,ketQua:'',mc:'',note:''},
+              {id:2,ma:'K2',ten:'k2',crit:'ct',ban:['Thường trực'],ptIds:[1],ptId:1,batDau:'2026-01-01',hanChot:'2026-02-01',tienDo:'xong',diem:10,chiTieu:50,donVi:'%',batBuoc:true,ketQua:'',mc:'',note:''},
+              {id:3,ma:'K3',ten:'k3',crit:'tn',ban:['Thường trực'],ptIds:[1],ptId:1,batDau:'2026-01-01',hanChot:'2026-02-01',tienDo:'dang',diem:10,chiTieu:10,donVi:'n',batBuoc:true,ketQua:'',mc:'',note:''},
+              {id:4,ma:'K4',ten:'noi bo',crit:'hc',ban:['Thường trực'],ptIds:[1],ptId:1,batDau:'2026-01-01',hanChot:'2026-02-01',tienDo:'xong',diem:0,chiTieu:0,donVi:'n',batBuoc:false,ketQua:'',mc:'',note:''}],
+          bc:[{id:1,khId:1,cdId:9,soLuot:30,ngayNop:'2026-01-20',treHan:false,mc:'',status:'ok'},
+              {id:2,khId:2,cdId:9,soLuot:25,ngayNop:'2026-02-05',treHan:true,mc:'',status:'ok'},
+              {id:3,khId:3,cdId:9,soLuot:10,ngayNop:'2026-01-20',treHan:false,mc:'',status:'wait'}],
+          hd:[{id:1,cdId:9,crit:'ct',ten:'h',ngay:'2026-01-05',sl:10,diem:5,status:'ok'}],dv:[]};
+        const k=kpi(9);
+        assert.strictEqual(chiTieuSo(DB.kh[1],DB.cd[0]),25);
+        assert.strictEqual(diemKH(DB.kh[0],DB.cd[0]).diem,10);
+        assert.strictEqual(diemKH(DB.kh[1],DB.cd[0]).diem,8);
+        assert.strictEqual(diemKH(DB.kh[2],DB.cd[0]).diem,0);
+        assert.strictEqual(diemKH(DB.kh[3],DB.cd[0]).diem,0);
+        assert.strictEqual(k.chiTiet[0].diem,20);
+        assert.strictEqual(k.chiTiet[0].raw,23);
+        assert.strictEqual(k.tong,17);
+        assert.strictEqual(xepLoai(90)[1],'Xuất sắc');
+        assert.strictEqual(xepLoai(89)[1],'Tốt');
+        assert.strictEqual(xepLoai(49)[1],'Yếu');
+        const cc=chuyenCan(1);
+        assert.strictEqual(cc.tong,2);
+        assert.strictEqual(cc.co,1);
+        assert.strictEqual(cc.vang,1);
+        assert.strictEqual(mucHT(DB.kh[3]),100);
+        const ku=kpiBCH(1);
+        assert.strictEqual(ku.ct.length,4);
+        assert.strictEqual(ku.ct[3].diem,+(12*0.5+8*0.75).toFixed(1));
+        assert.strictEqual(cot(['Họ và Tên','MSSV'],'ho va ten'),0);
+        assert.strictEqual(cot(['MSSV'],'chi doan'),-1);
+        assert.strictEqual(tachBang('a\\tb\\n1\\t2').length,2);
+        assert.strictEqual(matBan('Ban TCKT'),'Ban Tổ chức – Kiểm tra');
+        assert.strictEqual(matVaiTro('PBT'),'Phó Bí thư');
+        assert.strictEqual(ngayISO('20/10/2026'),'2026-10-20');
+      } finally {
+        window.__SELF_CHECK_MODE__ = false;
+      }
+    `, ctx);
   });
 
   await test('Storage: path opaque UUID, whitelist MIME/size, rollback orphan khi DB metadata lỗi & delete metadata-first', async () => {
