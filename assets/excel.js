@@ -15,15 +15,15 @@ const XUAT = {
   ...DB.kh.map(k => { const t = thongKeKH(k); return [k.ma, k.ten, critOf(k.crit).ten, k.ptId && UV(k.ptId) ? UV(k.ptId).ten : '', k.batDau, k.hanChot, k.chiTieu, k.donVi === '%' ? '% sĩ số' : 'lượt', k.diem, k.batBuoc ? 'x' : '', t.nop, t.dat, t.luot, t.tbTy]; })]],
  baocao: ['Bao cao chi tiet', () => [['Mã kế hoạch', 'Tên kế hoạch', 'Chi đoàn', 'Chỉ tiêu', 'Số lượt', '% chỉ tiêu', 'Ngày nộp', 'Trễ hạn', 'Trạng thái', 'Điểm quy đổi', 'Minh chứng'],
   ...DB.bc.map(b => { const k = KH(b.khId), c = CD(b.cdId), ct = chiTieuSo(k, c);
-   return [k.ma, k.ten, c.ma, ct, b.soLuot, Math.round(b.soLuot / ct * 100), b.ngayNop, b.treHan ? 'x' : '', ST[b.status][0], diemKH(k, c).diem, b.mc]; })]],
+   return [k.ma, k.ten, c.ma, ct, b.soLuot, ct > 0 ? Math.round(b.soLuot / ct * 100) : 0, b.ngayNop, b.treHan ? 'x' : '', ST[b.status][0], diemKH(k, c).diem, b.mc]; })]],
  matran: ['Ma tran chi tieu', () => { const kh = DB.kh.filter(k => k.chiTieu && k.batDau <= TODAY);
-  return [['Chi đoàn', ...kh.map(k => k.ma)], ...DB.cd.map(c => [c.ma, ...kh.map(k => { const r = thongKeKH(k).rows.find(x => x.cd.id === c.id); return r.b ? r.ty : ''; })])]; }],
- bch: ['Danh gia BCH LCD', () => [['Họ và tên', 'Chức vụ', 'Ban', 'Kế hoạch chủ trì', 'Chi đoàn đỡ đầu', ...BCRIT.map(c => c.ten), 'Tổng điểm', 'Xếp loại', 'Dự họp', 'Nhiệm vụ'],
-  ...bangBCH().map(x => [x.u.ten, x.u.cv, x.u.ban, x.khs.map(y => y.k.ma).join(' '), x.u.theoDoi.map(i => CD(i).ma).join(' '),
-   ...x.ct.map(c => c.diem), x.tong, x.xl[1], x.u.hopDu + '/' + x.u.hopTong, x.u.nvXong + '/' + x.u.nvGiao])]],
+  return [['Chi đoàn', ...kh.map(k => k.ma)], ...DB.cd.map(c => [c.ma, ...kh.map(k => { const r = thongKeKH(k).rows.find(x => x.cd.id === c.id); return r && r.b ? r.ty : ''; })])]; }],
+ bch: ['Danh gia BCH LCD', () => [['Họ và tên', 'Vai trò', 'Ban', 'Đầu việc phụ trách', 'Chi đoàn đỡ đầu', ...BCRIT.map(c => c.ten), 'Tổng điểm', 'Xếp loại', 'Dự họp', 'Đầu việc xong'],
+  ...bangBCH().map(x => [x.u.ten, x.u.vaiTro, x.u.ban, x.khs.map(y => y.k.ma).join(' '), x.u.theoDoi.map(i => CD(i).ma).join(' '),
+   ...x.ct.map(c => c.diem), x.tong, x.xl[1], x.cc.co + '/' + x.cc.tong, x.nv.xong + '/' + x.nv.giao])]],
  nhiemvu: ['Nhiem vu chi doan', () => [['Mã kế hoạch', 'Tên kế hoạch', 'Tiêu chí', 'Hạn chót', 'Chỉ tiêu', 'Đã làm', '% chỉ tiêu', 'Trạng thái', 'Điểm'],
   ...DB.kh.map(k => { const c = CD(state.cdId), b = bcOf(k.id, c.id), ct = chiTieuSo(k, c);
-   return [k.ma, k.ten, critOf(k.crit).ten, k.hanChot, ct, b ? b.soLuot : '', b ? Math.round(b.soLuot / ct * 100) : '', b ? ST[b.status][0] : 'Chưa nộp', diemKH(k, c).diem]; })]],
+   return [k.ma, k.ten, critOf(k.crit).ten, k.hanChot, ct, b ? b.soLuot : '', b && ct > 0 ? Math.round(b.soLuot / ct * 100) : '', b ? ST[b.status][0] : 'Chưa nộp', diemKH(k, c).diem]; })]],
 };
 
 const MAU = {
@@ -171,7 +171,7 @@ function apDungBC(rows) {
 
   const cu = bcOf(k.id, cdId);
   if (cu) {
-   if (state.role === 'cd' && cu.status === 'pass') {
+   if (state.role === 'cd' && cu.status === 'ok') {
     boQua++;
     return;
    }
@@ -1095,6 +1095,10 @@ const NHAP = {
 };
 
 function formNhap(loai) {
+ if (typeof isReadOnly === 'function' && isReadOnly()) {
+  alert('Tài khoản Ban Biên tập / Giám sát chỉ có quyền xem và xuất tham khảo.');
+  return;
+ }
  const cf = NHAP[loai];
  nhapRows = null;
  let lastDryRun = null;
@@ -1102,15 +1106,17 @@ function formNhap(loai) {
  dlg.classList.add('dlg-wide');
  dlgBody.innerHTML = `<h2>Nhập ${esc(cf.ten)} từ Excel</h2>
  <p class="sub">${esc(cf.moTa)}</p>
- <div class="f"><label for="n_file">Chọn file .xlsx hoặc .csv</label><input id="n_file" type="file" accept=".xlsx,.xls,.csv,.txt"></div>
- <div class="f"><label for="n_ta">Hoặc dán trực tiếp từ Excel (Ctrl+V, gồm cả dòng tiêu đề)</label>
-  <textarea id="n_ta" style="width:100%;height:88px;font:12px/1.5 ui-monospace,Consolas,monospace"></textarea></div>
- <div id="n_xem"></div>
- <div class="row">
-  <button type="button" id="huy">Huỷ</button>
-  ${cf.mau ? `<button type="button" id="btn_mau">Tạo file mẫu</button>` : ''}
-  ${cf.tplFile ? `<a href="${esc(cf.tplFile)}" download class="b-s" style="text-decoration:none;display:inline-flex;align-items:center">Tải template chuẩn</a>` : ''}
-  <button type="button" class="b-p end" id="luu" disabled>Áp dụng lô nhập</button>
+ <div id="nhapBox">
+  <div class="f"><label for="n_file">Chọn file .xlsx hoặc .csv</label><input id="n_file" type="file" accept=".xlsx,.xls,.csv,.txt"></div>
+  <div class="f"><label for="n_ta">Hoặc dán trực tiếp từ Excel (Ctrl+V, gồm cả dòng tiêu đề)</label>
+   <textarea id="n_ta" style="width:100%;height:88px;font:12px/1.5 ui-monospace,Consolas,monospace"></textarea></div>
+  <div id="n_xem"></div>
+  <div class="row">
+   <button type="button" id="huy">Huỷ</button>
+   ${cf.mau ? `<button type="button" id="btn_mau">Tạo file mẫu</button>` : ''}
+   ${cf.tplFile ? `<a href="${esc(cf.tplFile)}" download class="b-s" style="text-decoration:none;display:inline-flex;align-items:center">Tải template chuẩn</a>` : ''}
+   <button type="button" class="b-p end" id="luu" disabled>Xác nhận lưu lên máy chủ</button>
+  </div>
  </div>`;
  dlg.showModal();
 
@@ -1130,7 +1136,7 @@ function formNhap(loai) {
   nhapRows = rows.filter(r => r.some(c => String(c ?? '').trim() !== ''));
   lastDryRun = dryRunImport(loai, nhapRows);
   if (lastDryRun.loi) {
-   xem.innerHTML = `<div class="note" style="border-left-color:var(--crit)">${esc(lastDryRun.loi)}</div>`;
+   xem.innerHTML = `<div class="form-err-banner err">${esc(lastDryRun.loi)}</div>`;
    luu.disabled = true;
    return;
   }
@@ -1143,7 +1149,9 @@ function formNhap(loai) {
    ? `<div class="note" style="border-left-color:var(--warn)">Đã loại bỏ cột không tin cậy (quyền/trạng thái duyệt/điểm chính thức): <b>${lastDryRun.strippedCols.map(esc).join(', ')}</b>.</div>` : '';
 
   xem.innerHTML = `<div class="note">
-   <b>Kết quả Dry-run (chỉ kiểm tra, chưa ghi DB):</b> Tổng nguồn <b>${s.total}</b> = Tạo mới <b>${s.create}</b> + Cập nhật <b>${s.update}</b> + Bỏ qua <b>${s.skip}</b> + Lỗi <b>${s.error}</b>.
+   <b>Bước 1 · Đã kiểm tra file (Dry-run — CHƯA lưu dữ liệu vào máy chủ):</b><br>
+   Tổng nguồn <b>${s.total}</b> = Tạo mới <b>${s.create}</b> + Cập nhật <b>${s.update}</b> + Bỏ qua <b>${s.skip}</b> + Lỗi <b>${s.error}</b>.
+   ${s.create + s.update > 0 ? '<br>Nhấn <b>"Xác nhận lưu lên máy chủ"</b> bên dưới để ghi dữ liệu.' : ''}
   </div>${stripHtml}${errHtml}`;
   luu.disabled = !(s.create + s.update > 0);
  };
@@ -1159,7 +1167,7 @@ function formNhap(loai) {
   r.onload = ev => {
    if (/\.(xlsx|xls)$/i.test(f.name)) {
     if (!coXLSX()) {
-     xem.innerHTML = '<div class="note" style="border-left-color:var(--crit)">Chưa tải được thư viện đọc .xlsx. Vui lòng kiểm tra thư mục vendor hoặc lưu file thành .csv và dán trực tiếp.</div>';
+     xem.innerHTML = '<div class="form-err-banner err">Chưa tải được thư viện đọc .xlsx. Vui lòng kiểm tra thư mục vendor hoặc lưu file thành .csv và dán trực tiếp.</div>';
      return;
     }
     const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
@@ -1173,13 +1181,11 @@ function formNhap(loai) {
 
  luu.onclick = async () => {
   if (!lastDryRun || lastDryRun.loi) return;
-  luu.disabled = true;
-  luu.textContent = 'Đang ghi theo lô...';
-  try {
+  const actionOut = await VF.runGuardedAction(luu, async () => {
    const res = await thucThiImportBatch(loai, lastDryRun, { fileName: lastFileName });
    const rc = res.reconciliation || {};
    render();
-   dlgBody.innerHTML = `<h2>${res.ok ? 'Nhập & Đối soát hoàn tất' : 'Nhập bị gián đoạn (' + esc(res.status) + ')'}</h2>
+   dlgBody.innerHTML = `<h2>${res.ok ? 'Bước 2 · Đã lưu dữ liệu &amp; đối soát hoàn tất' : 'Bước 2 · Nhập dữ liệu bị gián đoạn (' + esc(res.status) + ')'}</h2>
    <div class="note" style="border-left-color:${res.ok ? 'var(--good)' : 'var(--crit)'}">
     <b>Batch ID:</b> <code>${esc(res.batchId)}</code><br>
     <b>Checksum nguồn (SHA-256):</b> <code>${esc((rc.checksum || '').slice(0, 16))}…</code><br>
@@ -1195,48 +1201,41 @@ function formNhap(loai) {
    if (dongTc) dongTc.onclick = () => { dlg.close(); dlg.classList.remove('dlg-wide'); };
    const btnRb = dlgBody.querySelector('#btn_rb_batch');
    if (btnRb) {
-    btnRb.onclick = async () => {
-     btnRb.disabled = true;
-     btnRb.textContent = 'Đang hoàn tác...';
-     try {
-      const rb = await hoanTacImportBatch(res.batchId);
-      render();
-      alert(`Hoàn tác thành công: xoá ${rb.deleted} dòng tạo mới, khôi phục ${rb.restored} dòng cập nhật, giữ nguyên ${rb.skipped_modified} dòng đã có chỉnh sửa sau import.`);
-      dlg.close();
-      dlg.classList.remove('dlg-wide');
-     } catch (rbErr) {
-      btnRb.disabled = false;
-      btnRb.textContent = 'Hoàn tác lô này (Rollback)';
-      alert('Hoàn tác thất bại: ' + (rbErr.message || rbErr));
-     }
-    };
+    btnRb.onclick = () => VF.runGuardedAction(btnRb, async () => {
+     const rb = await hoanTacImportBatch(res.batchId);
+     render();
+     alert(`Hoàn tác thành công: xoá ${rb.deleted} dòng tạo mới, khôi phục ${rb.restored} dòng cập nhật, giữ nguyên ${rb.skipped_modified} dòng đã có chỉnh sửa sau import.`);
+     dlg.close();
+     dlg.classList.remove('dlg-wide');
+    }, { form: dlgBody, loadingText: 'Đang hoàn tác...', idempotent: true });
    }
-  } catch (e) {
-   luu.disabled = false;
-   luu.textContent = 'Áp dụng lô nhập';
-   xem.insertAdjacentHTML('afterbegin', `<div class="note" style="border-left-color:var(--crit)">${esc(e.message || e)}</div>`);
+  }, { form: '#nhapBox', loadingText: 'Đang ghi theo lô...' });
+  if (!actionOut.ok && actionOut.error && xem) {
+   xem.insertAdjacentHTML('afterbegin', `<div class="form-err-banner ${actionOut.error.uncertain ? 'warn' : 'err'}">${esc(actionOut.error.message)}</div>`);
   }
  };
 }
 
 PAGES.excel = function () {
+ const ro = typeof isReadOnly === 'function' && isReadOnly();
  const lcd = state.role === 'lcd';
  const ds = lcd ? ['tongket', 'timeline', 'lichcongtac', 'nhansu', 'danhgiabch', 'diemdanh', 'sinhhoat', 'doanvien', 'baocao', 'matran', 'kehoach'] : ['nhiemvu', 'doanvien'];
  const nh = lcd ? ['ns', 'tl', 'dd', 'dv', 'bc'] : ['dv', 'bc'];
 
- return `<div class="head"><div><h1>Nhập / xuất Excel &amp; Chuẩn hóa dữ liệu</h1>
-  <p class="sub">${lcd ? 'Các bảng xuất ra giữ đúng cột của file checklist LCĐ đang dùng. Nhập dữ liệu hỗ trợ Dry-run, chống trùng và đối soát theo lô.' : 'Xuất số liệu chi đoàn, hoặc nhập danh sách đoàn viên / báo cáo từ template chuẩn.'}</p></div></div>
+ return `<div class="page-head"><div><h1>Nhập / xuất Excel &amp; Chuẩn hóa dữ liệu</h1>
+  <p class="sub">${lcd ? 'Các bảng xuất giữ đúng cột checklist LCĐ. Nhập dữ liệu qua 2 bước tách biệt: Kiểm tra (Dry-run) → Lưu &amp; đối soát theo lô.' : 'Xuất số liệu chi đoàn, hoặc nhập danh sách đoàn viên / báo cáo từ template chuẩn.'}</p></div></div>
  <div class="card"><header><h3>Xuất dữ liệu</h3><p class="end">Sao chép dán thẳng vào Excel${coXLSX() && taiDuoc() ? ', hoặc tải .xlsx' : ''}</p></header>
-  <div class="grid g3" style="margin:0">${ds.map(k => `<button style="text-align:left;padding:12px 14px" onclick="xuatBang('${k}')">
+  <div class="grid g3" style="margin:0">${ds.map(k => `<button type="button" style="text-align:left;padding:12px 14px" onclick="xuatBang('${k}')">
    <b>${esc(XUAT[k][0])}</b><div class="t2">${XUAT[k][1]().length - 1} dòng</div></button>`).join('')}</div>
   ${taiDuoc() ? '' : '<p class="t2" style="margin:12px 0 0">Bản chạy trên web không tự tải file được, nên dùng nút sao chép rồi dán vào Excel. Mở file index.html trực tiếp trên máy thì có thêm nút tải .xlsx.</p>'}</div>
- <div class="card" style="margin-top:14px"><header><h3>Nhập dữ liệu (Dry-run · Chống trùng · Đối soát)</h3><p class="end">Nhận .xlsx, .csv hoặc dán trực tiếp</p></header>
+ ${ro ? `<div class="note warn" style="margin-top:14px">Tài khoản <b>Ban Biên tập / Giám sát</b> đang ở chế độ chỉ đọc nên không thực hiện nhập liệu Excel.</div>` : `
+ <div class="card" style="margin-top:14px"><header><h3>Nhập dữ liệu (Bước 1: Dry-run · Bước 2: Lưu &amp; Đối soát)</h3><p class="end">Nhận .xlsx, .csv hoặc dán trực tiếp</p></header>
   <div class="grid g2" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">
-  ${nh.map(k => `<button style="text-align:left;padding:12px 14px" onclick="formNhap('${k}')">
+  ${nh.map(k => `<button type="button" style="text-align:left;padding:12px 14px" onclick="formNhap('${k}')">
    <b>Nhập ${esc(NHAP[k].ten)}</b><div class="t2">${esc(NHAP[k].moTa)}</div></button>`).join('')}</div>
   <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
    <span class="t2">Template chuẩn:</span>
    ${nh.map(k => `<a href="${esc(NHAP[k].tplFile)}" download class="b-s" style="text-decoration:none;font-size:11.5px">${esc(NHAP[k].tplFile.split('/').pop())}</a>`).join('')}
    <a href="templates/HUONG_DAN_NHAP_LIEU.md" target="_blank" rel="noopener noreferrer" class="b-s" style="text-decoration:none;font-size:11.5px">Hướng dẫn nhập liệu</a>
-  </div></div>`;
+  </div></div>`}`;
 };
