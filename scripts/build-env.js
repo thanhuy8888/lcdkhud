@@ -46,10 +46,15 @@ function isServiceRoleKey(key) {
 function resolveEnvConfig(options = {}) {
   const rootDir = options.rootDir || path.resolve(__dirname, '..');
   const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
-  const localEnv = (!isVercel && options.allowLocalEnvFile !== false)
+  // .env.production được commit, CHỈ chứa giá trị public (URL + anon key) — đọc cả trên Vercel làm fallback.
+  // Biến môi trường trên Vercel Project Settings (process.env) vẫn được ưu tiên hơn.
+  const localEnv = options.allowLocalEnvFile !== false
     ? {
-        ...parseDotEnvFile(path.join(rootDir, '.env')),
-        ...parseDotEnvFile(path.join(rootDir, '.env.local'))
+        ...parseDotEnvFile(path.join(rootDir, '.env.production')),
+        ...(isVercel ? {} : {
+          ...parseDotEnvFile(path.join(rootDir, '.env')),
+          ...parseDotEnvFile(path.join(rootDir, '.env.local'))
+        })
       }
     : {};
 
