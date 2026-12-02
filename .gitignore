@@ -6,4 +6,5 @@
 *.pyc
 __pycache__/
 my-skills/
-
+assets/env-config.js
+public-dist/

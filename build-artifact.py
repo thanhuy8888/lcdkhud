@@ -9,7 +9,7 @@ và không có thẻ <!doctype>/<html>/<head>/<body> vì nền tảng tự bọc
 import io, os, re
 
 root = os.path.dirname(os.path.abspath(__file__))
-FILES = ['config', 'data', 'kpi', 'ui', 'auth', 'pages', 'nhansu', 'excel', 'sinhhoat', 'boot']
+FILES = ['config', 'data', 'kpi', 'validate', 'ui', 'auth', 'pages', 'nhansu', 'excel', 'sinhhoat', 'boot']
 VENDOR_FILES = ['xlsx.full.min.js', 'supabase.js']
 
 html = io.open(os.path.join(root, 'index.html'), encoding='utf-8').read()
@@ -21,7 +21,7 @@ js = '\n'.join(io.open(os.path.join(root, 'assets', f + '.js'), encoding='utf-8'
 out = f'''<meta charset="utf-8">
 <title>Sổ tay Liên chi đoàn KHUD</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <script>
 {vendor_js}
 </script>

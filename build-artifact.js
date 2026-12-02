@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = __dirname;
-const FILES = ['config', 'data', 'kpi', 'ui', 'auth', 'pages', 'nhansu', 'excel', 'sinhhoat', 'boot'];
+const FILES = ['config', 'data', 'kpi', 'validate', 'ui', 'auth', 'pages', 'nhansu', 'excel', 'sinhhoat', 'boot'];
 const VENDOR_FILES = ['xlsx.full.min.js', 'supabase.js'];
 
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -15,7 +15,7 @@ const js = FILES.map(f => fs.readFileSync(path.join(root, 'assets', f + '.js'), 
 const out = `<meta charset="utf-8">
 <title>Sổ tay Liên chi đoàn KHUD</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <script>
 ${vendorJs}
 </script>
