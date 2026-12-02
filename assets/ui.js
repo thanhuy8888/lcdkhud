@@ -25,8 +25,81 @@ const STATUS_DESC = {
 };
 
 /* ===================== THÀNH PHẦN GIAO DIỆN ===================== */
+const isReadOnly = () => Boolean(typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.role === 'bbt');
+
+const UI_SVG = {
+ menu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+ search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+ bell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+ grid: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>',
+ calendar: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+ check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+ chart: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
+ users: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+ file: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>',
+ shield: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+ user: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+ award: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+ layers: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+ clock: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
+};
+
+const NAV_ICON_MAP = {
+ tongquan: 'grid',
+ hoatdong: 'calendar',
+ khct: 'calendar',
+ matran: 'layers',
+ duyet: 'check',
+ sosanh: 'chart',
+ bch: 'users',
+ sinhhoat: 'clock',
+ nhansu: 'users',
+ nhiemvu: 'check',
+ tuchuc: 'award',
+ kpi: 'chart',
+ excel: 'file',
+ tongket: 'award',
+ users: 'shield',
+ me: 'user'
+};
+
+function navIconSvg(page) {
+ const k = NAV_ICON_MAP[page] || 'file';
+ return `<span class="nav-ico" aria-hidden="true">${UI_SVG[k] || UI_SVG.file}</span>`;
+}
+
+function renderEmptyState({ title = 'Chưa có dữ liệu', desc = 'Không tìm thấy bản ghi phù hợp trong phạm vi hiện tại.', actionHtml = '' } = {}) {
+ return `<div class="cds-empty">
+  <div class="cds-empty-ico" aria-hidden="true">${UI_SVG.layers}</div>
+  <h3>${esc(title)}</h3>
+  <p>${esc(desc)}</p>
+  ${actionHtml ? `<div class="cds-empty-act">${actionHtml}</div>` : ''}
+ </div>`;
+}
+
+function renderForbidden403({ title = '403 · Không có quyền truy cập', desc = 'Tài khoản hiện tại không đủ quyền mở trang này. Liên hệ Quản trị viên nếu cần cấp quyền.' } = {}) {
+ return `<div class="card cds-status-page">
+  <span class="pill p-crit" style="margin-bottom:10px">403 · Từ chối truy cập</span>
+  <h2>${esc(title)}</h2>
+  <p class="sub">${esc(desc)}</p>
+  <div><button class="b-p" onclick="go('tongquan')" type="button">Quay lại Trang chủ</button></div>
+ </div>`;
+}
+
+function renderNotFound404() {
+ return `<div class="card cds-status-page">
+  <span class="pill p-warn" style="margin-bottom:10px">404 · Không tìm thấy trang</span>
+  <h2>Đường dẫn không tồn tại</h2>
+  <p class="sub">Chức năng hoặc đường dẫn bạn mở không nằm trong Sổ tay Liên chi đoàn KHUD V1.</p>
+  <div><button class="b-p" onclick="go('tongquan')" type="button">Về Tổng quan</button></div>
+ </div>`;
+}
+
 const tip=(txt)=>' data-tip="'+esc(txt)+'"';
-const tile=(lbl,val,foot='')=>`<div class="tile"><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="foot">${foot}</div></div>`;
+const tile=(lbl,val,foot='',opts={})=>{
+ const toneCls = opts && opts.tone ? ' is-' + opts.tone : '';
+ return `<div class="tile${toneCls}"><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="foot">${foot}</div></div>`;
+};
 
 /** Tạo pill có tooltip tự động giải thích ý nghĩa trạng thái */
 function pill(t,c,customTip){
@@ -202,42 +275,52 @@ function layThongBao(){
 
 /** Hộp thoại cập nhật link nhanh */
 function moSuaLink({tieuDe='Cập nhật link', url='', onSave}){
+ if(isReadOnly()){
+  alert('Tài khoản Ban Biên tập / Giám sát chỉ có quyền xem.');
+  return;
+ }
  const cur = (url && url !== '(chưa có)' && url !== '–') ? url : '';
- dlgBody.innerHTML = `<h2>🔗 Cập nhật link</h2>
+ dlgBody.innerHTML = `<h2>Cập nhật liên kết minh chứng</h2>
  <p class="sub">${esc(tieuDe)}</p>
- <div class="f">
-  <label for="m_link_input">Đường dẫn liên kết (Link Google Drive / OneDrive / Ảnh / Facebook / Web)</label>
-  <input id="m_link_input" value="${esc(cur)}" placeholder="https://drive.google.com/drive/folders/…">
-  <span class="t2">Bắt buộc bật quyền: <i>"Bất kỳ ai có đường liên kết đều có thể xem"</i>.</span>
- </div>
- <div class="row" style="margin-bottom:12px;gap:8px">
-  <button type="button" class="b-s" id="m_test_link">🔗 Thử mở link kiểm tra</button>
- </div>
- <div class="row">
-  <button type="button" id="huy">Huỷ</button>
-  <button type="button" class="b-p end" id="luu">Lưu link</button>
+ <div id="suaLinkForm">
+  <div class="f">
+   <label for="m_link_input">Đường dẫn liên kết (Google Drive / OneDrive / Ảnh / Web)</label>
+   <input id="m_link_input" name="m_link_input" value="${esc(cur)}" placeholder="https://drive.google.com/drive/folders/…">
+   <span class="t2">Bắt buộc bật quyền: <i>"Bất kỳ ai có đường liên kết đều có thể xem"</i>. Để trống nếu muốn gỡ liên kết.</span>
+  </div>
+  <div class="row" style="margin-bottom:12px;gap:8px">
+   <button type="button" class="b-s" id="m_test_link">Thử mở link kiểm tra</button>
+  </div>
+  <div class="row">
+   <button type="button" id="huy">Huỷ</button>
+   <button type="button" class="b-p end" id="luu">Lưu link</button>
+  </div>
  </div>`;
  dlg.showModal();
  dlgBody.querySelector('#huy').onclick = () => dlg.close();
  dlgBody.querySelector('#m_test_link').onclick = () => {
   const v = dlgBody.querySelector('#m_link_input').value.trim();
-  if(!v) return alert('Vui lòng nhập hoặc dán link trước khi thử mở!');
+  if(!v) return VF.showFormBanner(dlgBody, 'Vui lòng nhập hoặc dán link trước khi thử mở.', 'err');
+  const errUrl = VF.vSafeUrlOptional(chuanHoaLink(v), 'Liên kết');
+  if(errUrl) return VF.applyFieldErrors('#suaLinkForm', { m_link_input: errUrl });
+  VF.clearFormErrors('#suaLinkForm');
   const full = chuanHoaLink(v);
-  window.open(full, '_blank', 'noopener');
+  window.open(full, '_blank', 'noopener,noreferrer');
  };
  const btnSave = dlgBody.querySelector('#luu');
  btnSave.onclick = async () => {
-  const v = dlgBody.querySelector('#m_link_input').value.trim();
-  btnSave.disabled = true;
-  btnSave.textContent = 'Đang lưu...';
-  try {
-   await onSave(v);
+  const raw = dlgBody.querySelector('#m_link_input').value.trim();
+  const normalized = raw ? chuanHoaLink(raw) : '';
+  const urlErr = normalized ? VF.vSafeUrlOptional(normalized, 'Đường dẫn liên kết') : '';
+  if (!VF.applyFieldErrors('#suaLinkForm', { m_link_input: urlErr })) return;
+  const res = await VF.runGuardedAction(btnSave, async () => {
+   await onSave(normalized);
    dlg.close();
+   if (typeof auth !== 'undefined' && auth.hienToast) auth.hienToast('Đã lưu liên kết minh chứng');
    render();
-  } catch (err) {
-   btnSave.disabled = false;
-   btnSave.textContent = 'Lưu link';
-   alert('Lưu link lên máy chủ thất bại: ' + (err.message || err));
+  }, { form: '#suaLinkForm', loadingText: 'Đang lưu...' });
+  if (!res.ok && res.error && res.error.message && typeof alert === 'function' && !dlgBody.querySelector('.form-err-banner')) {
+   VF.showFormBanner('#suaLinkForm', res.error.message, res.error.uncertain ? 'warn' : 'err');
   }
  };
 }
@@ -245,16 +328,20 @@ function moSuaLink({tieuDe='Cập nhật link', url='', onSave}){
 /** Đổi trạng thái báo cáo chi đoàn (ok / wait / no) */
 async function doiTrangThaiBC(id, newSt){
  if(typeof auth !== 'undefined'){
-  if(!auth.currentUser || auth.currentUser.role === 'cd' || !auth.coQuyen('duyet_bc')){
+  if(isReadOnly() || !auth.currentUser || auth.currentUser.role === 'cd' || !auth.coQuyen('duyet_bc')){
    alert('Bạn không có quyền duyệt báo cáo.');
    render();
    return;
   }
  }
+ if(typeof navigator !== 'undefined' && navigator.onLine === false){
+  const msg = VF.classifyWriteError(new Error('offline'), { offlineBeforeSend: true }).message;
+  if(typeof auth !== 'undefined' && auth.hienToast) auth.hienToast(msg, 'err');
+  else alert(msg);
+  return;
+ }
  const b = DB.bc.find(x => x.id === id);
  if(!b) return;
- const prevSt = b.status;
- const prevNx = b.nx;
  let nextNx = b.nx;
  if(newSt === 'no'){
   const lyDo = prompt('Nhập nhận xét / lý do trả lại để chi đoàn sửa bổ sung:', b.nx || 'Minh chứng chưa đủ, đề nghị bổ sung ảnh hoạt động và danh sách ký tên.');
@@ -263,94 +350,106 @@ async function doiTrangThaiBC(id, newSt){
  } else if(newSt === 'ok') {
   nextNx = '';
  }
- b.status = newSt;
- b.nx = nextNx;
- render();
- try {
-  await dataApi.luuBC(b, { isUpdate: true });
-  render();
- } catch (err) {
-  b.status = prevSt;
-  b.nx = prevNx;
-  alert('Lỗi cập nhật máy chủ (đã hoàn tác): ' + (err.message || err));
-  render();
+ const res = await VF.runGuardedAction(null, async () => {
+  await dataApi.luuBC({ ...b, status: newSt, nx: nextNx }, { isUpdate: true });
+  b.status = newSt;
+  b.nx = nextNx;
+ }, { busyKey: 'bc_' + id, idempotent: true });
+ if(res.ok){
+  if(typeof auth !== 'undefined' && auth.hienToast) auth.hienToast(newSt === 'ok' ? 'Đã duyệt báo cáo' : newSt === 'no' ? 'Đã trả lại báo cáo' : 'Đã chuyển về chờ duyệt');
+ } else if(res.error){
+  alert(res.error.message);
  }
+ render();
 }
 
 /** Đổi trạng thái hoạt động tự tổ chức (ok / wait / no) */
 async function doiTrangThaiHD(id, newSt){
  if(typeof auth !== 'undefined'){
-  if(!auth.currentUser || auth.currentUser.role === 'cd' || !auth.coQuyen('duyet_bc')){
+  if(isReadOnly() || !auth.currentUser || auth.currentUser.role === 'cd' || !auth.coQuyen('duyet_bc')){
    alert('Bạn không có quyền duyệt hoạt động.');
    render();
    return;
   }
  }
+ if(typeof navigator !== 'undefined' && navigator.onLine === false){
+  const msg = VF.classifyWriteError(new Error('offline'), { offlineBeforeSend: true }).message;
+  if(typeof auth !== 'undefined' && auth.hienToast) auth.hienToast(msg, 'err');
+  else alert(msg);
+  return;
+ }
  const h = DB.hd.find(x => x.id === id);
  if(!h) return;
- const prevSt = h.status;
- h.status = newSt;
- render();
- try {
-  await dataApi.luuHD(h, { isUpdate: true });
-  render();
- } catch (err) {
-  h.status = prevSt;
-  alert('Lỗi cập nhật máy chủ (đã hoàn tác): ' + (err.message || err));
-  render();
+ const res = await VF.runGuardedAction(null, async () => {
+  await dataApi.luuHD({ ...h, status: newSt }, { isUpdate: true });
+  h.status = newSt;
+ }, { busyKey: 'hd_' + id, idempotent: true });
+ if(res.ok){
+  if(typeof auth !== 'undefined' && auth.hienToast) auth.hienToast(newSt === 'ok' ? 'Đã duyệt hoạt động' : newSt === 'no' ? 'Đã trả lại hoạt động' : 'Đã chuyển chờ duyệt');
+ } else if(res.error){
+  alert(res.error.message);
  }
+ render();
 }
 
 /** Đổi tiến độ đầu việc timeline (chua / dang / xong) */
 async function doiTienDoKH(id, newTd){
  if(typeof auth !== 'undefined'){
-  if(!auth.currentUser || auth.currentUser.role === 'cd' || !auth.coQuyen('ql_kh')){
+  if(isReadOnly() || !auth.currentUser || auth.currentUser.role === 'cd' || !auth.coQuyen('ql_kh')){
    alert('Bạn không có quyền cập nhật tiến độ công tác LCĐ.');
    render();
    return;
   }
  }
+ if(typeof navigator !== 'undefined' && navigator.onLine === false){
+  const msg = VF.classifyWriteError(new Error('offline'), { offlineBeforeSend: true }).message;
+  if(typeof auth !== 'undefined' && auth.hienToast) auth.hienToast(msg, 'err');
+  else alert(msg);
+  return;
+ }
  const k = KH(id);
  if(!k) return;
- const prevTd = k.tienDo;
- k.tienDo = newTd;
- render();
- try {
-  await dataApi.luuKH(k, { isUpdate: true });
-  render();
- } catch (err) {
-  k.tienDo = prevTd;
-  alert('Lỗi cập nhật máy chủ (đã hoàn tác): ' + (err.message || err));
-  render();
+ const res = await VF.runGuardedAction(null, async () => {
+  await dataApi.luuKH({ ...k, tienDo: newTd }, { isUpdate: true });
+  k.tienDo = newTd;
+ }, { busyKey: 'kh_' + id, idempotent: true });
+ if(res.ok){
+  if(typeof auth !== 'undefined' && auth.hienToast) auth.hienToast('Đã cập nhật tiến độ công tác');
+ } else if(res.error){
+  alert(res.error.message);
  }
+ render();
 }
 
 /** Modal Quản lý dữ liệu thật, xuất/nhập người dùng & chuyển tệp IndexedDB cũ */
 function formQuanLyDuLieu(){
+ const ro = isReadOnly();
  dlg.classList.add('dlg-wide');
- dlgBody.innerHTML = `<h2>⚙️ Quản lý dữ liệu & Đồng bộ máy chủ</h2>
+ dlgBody.innerHTML = `<h2>Quản lý dữ liệu & Đồng bộ máy chủ</h2>
  <p class="sub">Toàn bộ dữ liệu nghiệp vụ được lưu tập trung trên PostgreSQL &amp; Storage dùng chung có kiểm soát quyền RLS.</p>
+ ${ro ? `<div class="note warn" style="margin-bottom:12px">Tài khoản <b>Ban Biên tập / Giám sát</b> đang ở chế độ chỉ đọc: chỉ hỗ trợ xuất file tham khảo, không ghi đè dữ liệu lên máy chủ.</div>` : ''}
 
  <div class="mgmt-grid">
   <div class="mgmt-card is-recommended">
    <div class="mgmt-card-info">
-    <h4>📁 1. Nhập dữ liệu từ Excel / Template chuẩn</h4>
+    <h4>1. Nhập / Xuất Excel từ Template chuẩn</h4>
     <p>Tải mẫu chuẩn trong thư mục <code>templates/</code>, kiểm tra trước (Dry-run) dữ liệu hợp lệ/trùng/lỗi và đối soát theo lô khi nhập.</p>
    </div>
-   <button type="button" class="b-p" onclick="dlg.close();dlg.classList.remove('dlg-wide');go('excel')" style="white-space:nowrap">Mở trang Nhập Excel →</button>
+   <button type="button" class="b-p" onclick="dlg.close();dlg.classList.remove('dlg-wide');go('excel')" style="white-space:nowrap">Mở trang Excel →</button>
   </div>
 
   <div class="mgmt-card">
    <div class="mgmt-card-info">
-    <h4>💾 2. Xuất dữ liệu người dùng (.json)</h4>
+    <h4>2. Xuất dữ liệu người dùng (.json)</h4>
     <p>Xuất bản dữ liệu nghiệp vụ thuộc phạm vi tài khoản ra file JSON (không kèm mật khẩu/secrets). <b>Lưu ý:</b> đây không phải bản backup vận hành toàn hệ thống.</p>
    </div>
    <button type="button" class="b-s" onclick="xuatBackupJSON()" style="white-space:nowrap">Xuất file JSON</button>
   </div>
 
+  ${ro ? '' : `
   <div class="mgmt-card">
    <div class="mgmt-card-info">
-    <h4>📥 3. Phục hồi dữ liệu từ file JSON lên máy chủ</h4>
+    <h4>3. Phục hồi dữ liệu từ file JSON lên máy chủ</h4>
     <p>Đọc file <code>.json</code> đã xuất, tự động lập bảng ánh xạ ID cũ→mới và ghi trực tiếp vào cơ sở dữ liệu Supabase (kiểm tra quyền theo vai trò).</p>
    </div>
    <label class="b-s" id="lblRestoreJson" style="white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center">
@@ -360,11 +459,11 @@ function formQuanLyDuLieu(){
 
   <div class="mgmt-card">
    <div class="mgmt-card-info">
-    <h4>☁️ 4. Chuyển tệp cũ từ IndexedDB lên Supabase Storage</h4>
+    <h4>4. Chuyển tệp cũ từ IndexedDB lên Supabase Storage</h4>
     <p>Quét tệp đính kèm còn nằm trong bộ nhớ trình duyệt trên máy này, tải lên bucket dùng chung và đối soát dung lượng + SHA-256 (không tự xoá bản cũ).</p>
    </div>
    <button type="button" class="b-s" id="btnMigrateIdb" style="white-space:nowrap">Quét &amp; chuyển tệp</button>
-  </div>
+  </div>`}
  </div>
 
  <div class="note" style="margin-top:12px">
@@ -473,34 +572,97 @@ async function moCongCuChuyenTepCu() {
 }
 
 /** Render thanh Topbar tiện ích với thiết kế gọn gàng, tinh tế */
+function timKiemNhanhHtml(q) {
+ const kw = String(q || '').trim().toLowerCase();
+ if (!kw) return '';
+ const items = [];
+ const push = (type, label, sub, page, extra) => {
+  if (items.length >= 8) return;
+  items.push({ type, label, sub, page, extra: extra || {} });
+ };
+ const allowLcd = state.role === 'lcd';
+ if (allowLcd) {
+  DB.cd.filter(c => (c.ten + ' ' + c.ma).toLowerCase().includes(kw)).slice(0, 3)
+   .forEach(c => push('Chi đoàn', `${c.ma} · ${c.ten}`, `${c.siSo || 0} đoàn viên`, 'tongquan', { role: 'cd', cdId: c.id }));
+ }
+ DB.kh.filter(k => (k.ten + ' ' + k.ma).toLowerCase().includes(kw)).slice(0, 3)
+  .forEach(k => push('Kế hoạch', `${k.ma} · ${k.ten}`, `Hạn ${dmy(k.hanChot)}`, allowLcd ? 'khct' : 'nhiemvu', allowLcd ? { khId: k.id } : {}));
+ if (allowLcd) {
+  DB.ns.filter(u => (u.ten + ' ' + u.chuc + ' ' + (u.email || '')).toLowerCase().includes(kw)).slice(0, 2)
+   .forEach(u => push('BCH LCĐ', u.ten, u.chuc || 'Ủy viên BCH', 'bch', {}));
+ }
+ const dvPool = state.role === 'cd' ? DB.dv.filter(d => d.cdId === state.cdId) : DB.dv;
+ dvPool.filter(d => (d.ten + ' ' + (d.mssv || '')).toLowerCase().includes(kw)).slice(0, 3)
+  .forEach(d => push('Đoàn viên', d.ten, `${d.mssv || ''} · ${CD(d.cdId).ma || ''}`, 'nhansu', { q: d.ten }));
+ if (!items.length) return '<div class="search-empty">Không tìm thấy kết quả phù hợp trong phạm vi được xem.</div>';
+ return items.map((it, idx) => `
+  <button type="button" class="search-hit" data-search-idx="${idx}">
+   <span class="pill p-xs">${esc(it.type)}</span>
+   <span class="search-hit-main"><b>${esc(it.label)}</b><span>${esc(it.sub)}</span></span>
+  </button>`).join('');
+}
+
+function layKetQuaTimKiemNhanh(q) {
+ const kw = String(q || '').trim().toLowerCase();
+ if (!kw) return [];
+ const items = [];
+ const allowLcd = state.role === 'lcd';
+ if (allowLcd) {
+  DB.cd.filter(c => (c.ten + ' ' + c.ma).toLowerCase().includes(kw)).slice(0, 3)
+   .forEach(c => items.push({ page: 'tongquan', extra: { role: 'cd', cdId: c.id } }));
+ }
+ DB.kh.filter(k => (k.ten + ' ' + k.ma).toLowerCase().includes(kw)).slice(0, 3)
+  .forEach(k => items.push({ page: allowLcd ? 'khct' : 'nhiemvu', extra: allowLcd ? { khId: k.id } : {} }));
+ if (allowLcd) {
+  DB.ns.filter(u => (u.ten + ' ' + u.chuc + ' ' + (u.email || '')).toLowerCase().includes(kw)).slice(0, 2)
+   .forEach(() => items.push({ page: 'bch', extra: {} }));
+ }
+ const dvPool = state.role === 'cd' ? DB.dv.filter(d => d.cdId === state.cdId) : DB.dv;
+ dvPool.filter(d => (d.ten + ' ' + (d.mssv || '')).toLowerCase().includes(kw)).slice(0, 3)
+  .forEach(d => items.push({ page: 'nhansu', extra: { q: d.ten } }));
+ return items.slice(0, 8);
+}
+
 function topBarHtml(){
  const tb=layThongBao();
  const urgentCount=tb.filter(x=>x.loai==='crit'||x.loai==='warn').length;
  const roleName = state.role==='lcd' ? 'Ban Chấp hành Liên chi đoàn KHUD' : CD(state.cdId).ten;
  const curUser = typeof auth !== 'undefined' ? auth.currentUser : null;
- const canManageUser = curUser && (curUser.role === 'admin' || curUser.role === 'lcd');
- const rInfo = curUser && typeof ROLE_INFO !== 'undefined' ? (ROLE_INFO[curUser.role] || {badge:'p-xs',icon:'👤',ten:curUser.role}) : {badge:'p-xs',icon:'👤',ten:'Người dùng'};
+ const isAdm = Boolean(curUser && curUser.role === 'admin');
+ const ro = isReadOnly();
+ const rInfo = curUser && typeof ROLE_INFO !== 'undefined' ? (ROLE_INFO[curUser.role] || {badge:'p-xs',icon:'U',ten:curUser.role}) : {badge:'p-xs',icon:'U',ten:'Người dùng'};
+ const envBadge = window.APP_CONFIG && window.APP_CONFIG.IS_STAGING ? '<span class="pill p-warn">STAGING</span>' : '';
 
- return `<div class="topbar">
-  <div class="topbar-info">
-   <span class="role-tag">${state.role==='lcd'?'BCH LCĐ':'Chi đoàn'}</span>
-   <b>${esc(roleName)}</b>
-   <span class="t2">· Hôm nay: ${dmy(TODAY)}</span>
+ return `<header class="topbar">
+  <div class="topbar-left">
+   <button type="button" class="topbar-burger" id="mobileMenuBtn" aria-label="Mở menu điều hướng">${UI_SVG.menu}</button>
+   <div class="topbar-info">
+    <span class="role-tag">${ro ? 'Giám sát · Chỉ đọc' : (state.role==='lcd' ? 'BCH LCĐ' : 'Chi đoàn')}</span>
+    <b class="topbar-org">${esc(roleName)}</b>
+    <span class="t2 topbar-date">· ${dmy(TODAY)}</span>
+    ${envBadge}
+   </div>
   </div>
   <div class="topbar-actions">
-   ${canManageUser ? `
-   <button class="topbar-btn btn-perm-shortcut" onclick="go('users')" type="button" title="Mở trang Ma trận Phân quyền & Quản trị tài khoản">
+   <div class="topbar-search" id="globalSearchWrap">
+    <span class="topbar-search-ico">${UI_SVG.search}</span>
+    <input id="globalSearchInput" type="search" value="${esc(state.globalQ || '')}" placeholder="Tìm nhanh kế hoạch, đoàn viên…" autocomplete="off" aria-label="Tìm kiếm nhanh">
+    <kbd class="topbar-kbd" aria-hidden="true">Ctrl K</kbd>
+    <div class="search-dropdown${state.globalQ ? ' open' : ''}" id="globalSearchResults">${timKiemNhanhHtml(state.globalQ)}</div>
+   </div>
+
+   ${isAdm ? `
+   <button class="topbar-btn btn-perm-shortcut" onclick="go('users')" type="button" title="Mở trang Quản trị tài khoản & Phân quyền">
     <b>Phân quyền User</b>
    </button>` : ''}
 
-   <!-- Dropdown Tiện ích & Hướng dẫn gọn gàng -->
    <div style="position:relative">
     <button class="topbar-btn" id="utilToggle" type="button" title="Tiện ích & Hướng dẫn tra cứu">
      Tiện ích ▾
     </button>
     <div class="topbar-dropdown" id="utilDropdown">
      <div class="dropdown-item" onclick="formQuanLyDuLieu()">
-      <div><b>Quản lý dữ liệu</b><p>Khởi tạo data thật, sao lưu & phục hồi JSON</p></div>
+      <div><b>Quản lý dữ liệu</b><p>${ro ? 'Xuất bản JSON tham khảo' : 'Khởi tạo data thật, sao lưu & phục hồi JSON'}</p></div>
      </div>
      <div class="dropdown-item" onclick="moHuongDanMinhChung()">
       <div><b>Hướng dẫn minh chứng</b><p>Quy chuẩn tài liệu, ảnh và danh sách</p></div>
@@ -511,14 +673,13 @@ function topBarHtml(){
     </div>
    </div>
 
-   <!-- Chuông Thông báo -->
    <div style="position:relative">
     <button class="notif-btn" id="notifToggle" type="button" aria-label="Thông báo" title="Thông báo và việc nhắc nhở">
-     🔔${urgentCount?`<span class="notif-badge">${urgentCount}</span>`:''}
+     ${UI_SVG.bell}${urgentCount?`<span class="notif-badge">${urgentCount}</span>`:''}
     </button>
     <div class="notif-dropdown" id="notifDropdown">
      <div class="notif-hdr">
-      <span>Thông báo & Việc cần nhớ</span>
+      <span>Thông báo &amp; Việc cần nhớ</span>
       <span class="t2">${tb.length} mục</span>
      </div>
      <div class="notif-list">
@@ -535,29 +696,31 @@ function topBarHtml(){
     </div>
    </div>
 
-   <!-- Dropdown Hồ sơ & Thao tác Người dùng -->
    ${curUser ? `
    <div style="position:relative">
-    <div class="user-pill-btn" id="userProfileToggle" title="Tài khoản cá nhân: ${esc(curUser.ten)} (@${esc(curUser.username)})">
-     <span class="user-avatar-tiny">${rInfo.icon}</span>
+    <button type="button" class="user-pill-btn" id="userProfileToggle" title="Tài khoản cá nhân: ${esc(curUser.ten)} (${esc(curUser.email || '')})">
+     <span class="user-avatar-tiny">${esc((curUser.ten || 'U').slice(0,1).toUpperCase())}</span>
      <span class="user-name-top">${esc(curUser.ten)}</span>
      <span class="user-pill-arrow">▾</span>
-    </div>
+    </button>
     <div class="user-dropdown-menu" id="userProfileDropdown">
      <div class="user-drop-hdr">
-      <div style="font-size:22px">${rInfo.icon}</div>
+      <div class="user-avatar-lg">${esc((curUser.ten || 'U').slice(0,1).toUpperCase())}</div>
       <div style="min-width:0;flex:1">
        <b style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(curUser.ten)}</b>
-       <div style="display:flex;align-items:center;gap:5px;margin-top:2px">
-        <span class="pill ${rInfo.badge}" style="font-size:9.5px;padding:1px 5px">${esc(rInfo.ten)}</span>
-        <span class="t2" style="font-family:monospace">@${esc(curUser.username)}</span>
+       <div style="display:flex;align-items:center;gap:5px;margin-top:2px;flex-wrap:wrap">
+        <span class="pill ${rInfo.badge}" style="font-size:9.5px;padding:1px 6px">${esc(rInfo.ten)}</span>
        </div>
+       <span class="t2" style="font-size:11px;display:block;overflow:hidden;text-overflow:ellipsis">${esc(curUser.email || '')}</span>
       </div>
      </div>
      <div class="user-drop-body">
-      ${canManageUser ? `
+      <div class="user-drop-item" onclick="go('me')">
+       <span>Hồ sơ cá nhân</span>
+      </div>
+      ${isAdm ? `
       <div class="user-drop-item" onclick="go('users')">
-       <b>Ma trận Phân quyền & Quản trị</b>
+       <b>Quản trị tài khoản &amp; Phân quyền</b>
       </div>` : ''}
       <div class="user-drop-item" onclick="formDoiMatKhauCaNhan()">
        <span>Đổi mật khẩu cá nhân</span>
@@ -573,7 +736,7 @@ function topBarHtml(){
     </div>
    </div>` : ''}
   </div>
- </div>`;
+ </header>`;
 }
 
 /** Modal hướng dẫn minh chứng chi tiết */
@@ -636,24 +799,96 @@ function moYNgiaTrangThai(){
 }
 
 /* ===================== ĐIỀU HƯỚNG ===================== */
-const state={role:'lcd',cdId:1,page:'tongquan',khId:null,q:'',cf:'all',df:'wait',metric:'kpi',a:1,b:4,todoTab:'all',userQ:'',userRoleFilter:'all',userStFilter:'all',sortKH:'near'};
+const state={role:'lcd',cdId:1,page:'tongquan',khId:null,q:'',globalQ:'',cf:'all',df:'wait',metric:'kpi',a:1,b:4,todoTab:'all',userQ:'',userRoleFilter:'all',userStFilter:'all',userTab:'accounts',sortKH:'near'};
 const MENU={
  lcd:[['','BCH Liên chi đoàn'],['tongquan','Tổng quan'],['hoatdong','Hoạt động triển khai'],['matran','Ma trận theo dõi'],['duyet','Duyệt hồ sơ'],['sosanh','So sánh chi đoàn'],
   ['','Con người'],['bch','Nhân sự & BCH LCĐ'],['sinhhoat','Sinh hoạt & điểm danh'],['nhansu','Nhân sự toàn khoa'],
   ['','Kết xuất'],['excel','Nhập / xuất Excel'],['tongket','Tổng kết năm học'],['href:summary/index.html','Báo cáo tổng kết 2025 – 2026'],
-  ['','Hệ thống & Phân quyền'],['users','Quản trị tài khoản']],
+  ['','Tài khoản & Hệ thống'],['me','Hồ sơ cá nhân'],['users','Quản trị tài khoản']],
  cd:[['','BCH Chi đoàn'],['tongquan','Tổng quan chi đoàn'],['nhiemvu','Hoạt động được giao'],['tuchuc','Hoạt động tự tổ chức'],['kpi','KPI chi tiết'],['nhansu','Đoàn viên chi đoàn'],['excel','Nhập / xuất Excel'],
-  ['','Báo cáo & Tổng kết'],['href:summary/index.html','Tổng kết năm học 2025 – 2026']]
+  ['','Báo cáo & Cá nhân'],['href:summary/index.html','Tổng kết năm học 2025 – 2026'],['me','Hồ sơ cá nhân']]
 };
+const LCD_ONLY_PAGES = new Set(['users','duyet','hoatdong','khct','bch','sinhhoat','sosanh','matran']);
 const PAGES={};
-function go(p,extra){Object.assign(state,extra||{});state.page=p;render()}
+let _renderSeq = 0;
+
+function ensureMobileChrome() {
+ let backdrop = document.getElementById('sideBackdrop');
+ if (!backdrop) {
+  backdrop = document.createElement('div');
+  backdrop.id = 'sideBackdrop';
+  backdrop.className = 'side-backdrop';
+  backdrop.onclick = () => {
+   const sideEl = document.querySelector('.side');
+   if (sideEl) sideEl.classList.remove('open');
+   backdrop.classList.remove('open');
+  };
+  document.body.appendChild(backdrop);
+ }
+ let bottomNav = document.getElementById('mobileBottomNav');
+ if (!bottomNav) {
+  bottomNav = document.createElement('nav');
+  bottomNav.id = 'mobileBottomNav';
+  bottomNav.className = 'mobile-bottom-nav';
+  bottomNav.setAttribute('aria-label', 'Điều hướng nhanh trên di động');
+  document.body.appendChild(bottomNav);
+ }
+ return { backdrop, bottomNav };
+}
+
+function closeMobileDrawer() {
+ const sideEl = document.querySelector('.side');
+ const backdrop = document.getElementById('sideBackdrop');
+ if (sideEl && sideEl.classList) sideEl.classList.remove('open');
+ if (backdrop && backdrop.classList) backdrop.classList.remove('open');
+}
+
+function openMobileDrawer() {
+ ensureMobileChrome();
+ const sideEl = document.querySelector('.side');
+ const backdrop = document.getElementById('sideBackdrop');
+ if (sideEl && sideEl.classList) sideEl.classList.add('open');
+ if (backdrop && backdrop.classList) backdrop.classList.add('open');
+}
+
+function renderMobileBottomNav() {
+ const { bottomNav } = ensureMobileChrome();
+ if (!auth || !auth.isLoggedIn || !auth.isLoggedIn()) {
+  if (bottomNav && bottomNav.style) bottomNav.style.display = 'none';
+  if (bottomNav) bottomNav.innerHTML = '';
+  return;
+ }
+ if (bottomNav && bottomNav.style) bottomNav.style.display = '';
+ const items = state.role === 'cd'
+  ? [['tongquan','Tổng quan'],['nhiemvu','Nhiệm vụ'],['tuchuc','Tự tổ chức'],['kpi','KPI'],['me','Cá nhân']]
+  : [['tongquan','Tổng quan'],['hoatdong','Hoạt động'],['duyet','Duyệt'],['nhansu','Đoàn viên'],['me','Cá nhân']];
+ if (bottomNav) {
+  bottomNav.innerHTML = items.map(([p, label]) => `
+   <a href="#${p}" data-go="${p}" class="mbn-item${state.page === p ? ' active' : ''}">
+    ${navIconSvg(p)}
+    <span>${label}</span>
+   </a>`).join('');
+ }
+}
+
+function go(p,extra){
+ closeMobileDrawer();
+ Object.assign(state,extra||{});
+ state.page=p;
+ render();
+}
+
 function render(){
+ const seq = ++_renderSeq;
  if(typeof auth === 'undefined' || !auth){
   document.body.innerHTML = '<div style="padding:48px 20px;text-align:center;font-family:sans-serif;color:var(--crit,#ef4444)"><h2>LỖI BẢO MẬT HỆ THỐNG</h2><p>Không tìm thấy module xác thực (auth.js). Ứng dụng đã bị khóa để bảo vệ dữ liệu.</p></div>';
   return;
  }
  if(!auth.currentUser){
   document.body.classList.add('is-login-screen');
+  closeMobileDrawer();
+  const mb = document.getElementById('mobileBottomNav');
+  if (mb) { mb.style.display = 'none'; mb.innerHTML = ''; }
   main.innerHTML = auth.renderTrangDangNhap ? auth.renderTrangDangNhap() : auth.renderLoginScreen();
   window.scrollTo(0,0);
   return;
@@ -661,14 +896,26 @@ function render(){
  document.body.classList.remove('is-login-screen');
 
  const curUser = auth.currentUser;
+ const isAdm = curUser.role === 'admin';
+ const isLcdOrAdm = curUser.role === 'admin' || curUser.role === 'lcd';
+ const ro = isReadOnly();
  const roleBoxEl = document.querySelector('.rolebox');
+ const sideUserSlot = document.getElementById('sideUserSlot');
+ const stagingResetSlot = document.getElementById('stagingResetSlot');
+
+ if (curUser.role === 'cd') {
+  state.role = 'cd';
+  state.cdId = curUser.cdId || (DB.cd && DB.cd[0] ? DB.cd[0].id : 1);
+ } else if (curUser.role === 'bbt') {
+  state.role = 'lcd';
+ }
 
  if(curUser && roleBoxEl){
-  const rInfo = typeof ROLE_INFO !== 'undefined' ? (ROLE_INFO[curUser.role] || {badge:'p-xs',icon:'👤',ten:curUser.role}) : {badge:'p-xs',icon:'👤',ten:curUser.role};
-  let userCardHtml = `
+  const rInfo = typeof ROLE_INFO !== 'undefined' ? (ROLE_INFO[curUser.role] || {badge:'p-xs',icon:'U',ten:curUser.role}) : {badge:'p-xs',icon:'U',ten:curUser.role};
+  const userCardHtml = `
   <div class="user-sidebar-card">
    <div class="user-avatar-wrap">
-    <div class="user-avatar">${rInfo.icon}</div>
+    <div class="user-avatar">${esc((curUser.ten || 'U').slice(0,1).toUpperCase())}</div>
     <div class="user-meta">
      <b class="user-name" title="${esc(curUser.ten)}">${esc(curUser.ten)}</b>
      <div style="margin-top:2px"><span class="pill ${rInfo.badge}" style="font-size:10px;padding:1px 6px">${esc(rInfo.ten)}</span></div>
@@ -676,18 +923,24 @@ function render(){
     </div>
    </div>
    <div class="user-actions">
-    <button type="button" class="btn-u-action" onclick="formDoiMatKhauCaNhan()" title="Đổi mật khẩu cá nhân">🔑 Đổi MK</button>
-    <button type="button" class="btn-u-action btn-logout" onclick="auth.logout()" title="Đăng xuất khỏi hệ thống">🚪 Đăng xuất</button>
+    <button type="button" class="btn-u-action" onclick="go('me')" title="Hồ sơ cá nhân">Hồ sơ</button>
+    <button type="button" class="btn-u-action btn-logout" onclick="auth.logout()" title="Đăng xuất khỏi hệ thống">Đăng xuất</button>
    </div>
   </div>`;
 
-  if(curUser.role === 'admin' || curUser.role === 'lcd'){
-   userCardHtml += `
-   <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--nav-line)">
-    <label for="roleSel" style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--nav-ink-2);font-weight:600;display:block">Chuyển góc nhìn</label>
+  if(sideUserSlot) sideUserSlot.innerHTML = userCardHtml;
+
+  if(isLcdOrAdm){
+   roleBoxEl.innerHTML = `
+   <div class="side-role-switch">
+    <span class="side-role-lbl">Góc nhìn làm việc</span>
+    <div class="seg-switch" role="group" aria-label="Chuyển góc nhìn">
+     <button type="button" class="seg-btn${state.role==='lcd'?' active':''}" data-switch-role="lcd">LCĐ KHUD</button>
+     <button type="button" class="seg-btn${state.role==='cd'?' active':''}" data-switch-role="cd"${DB.cd.length?'':' disabled'}>Chi đoàn</button>
+    </div>
+    <label for="roleSel" class="sr-only">Chọn đơn vị góc nhìn</label>
     <select id="roleSel"></select>
    </div>`;
-   roleBoxEl.innerHTML = userCardHtml;
    const rSel = document.getElementById('roleSel');
    if(rSel){
     rSel.innerHTML=`<option value="lcd"${state.role==='lcd'?' selected':''}>BCH Liên chi đoàn</option>`+
@@ -699,52 +952,174 @@ function render(){
      render();
     };
    }
-  } else {
-   state.role = 'cd';
-   state.cdId = curUser.cdId || (DB.cd && DB.cd[0] ? DB.cd[0].id : 1);
-   const cdObj = CD(state.cdId);
-   userCardHtml += `
-   <div class="user-cd-lock" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--nav-line)">
-    <span class="t2" style="color:var(--nav-ink-2);font-size:11px">Chi đoàn phụ trách:</span>
-    <b style="color:#fff;display:block;margin-top:2px;font-size:12.5px">${esc(cdObj.ten)} (${esc(cdObj.ma)})</b>
+  } else if (ro) {
+   roleBoxEl.innerHTML = `
+   <div class="side-role-switch">
+    <span class="side-role-lbl">Phạm vi truy cập</span>
+    <div class="user-cd-lock">
+     <b style="color:#fff;display:block;font-size:12.5px">Ban Biên tập · Giám sát</b>
+     <span style="color:var(--nav-ink-2);font-size:11px">Chế độ chỉ đọc toàn Liên chi đoàn</span>
+    </div>
    </div>`;
-   roleBoxEl.innerHTML = userCardHtml;
+  } else {
+   const cdObj = CD(state.cdId);
+   roleBoxEl.innerHTML = `
+   <div class="side-role-switch">
+    <span class="side-role-lbl">Chi đoàn phụ trách</span>
+    <div class="user-cd-lock">
+     <b style="color:#fff;display:block;font-size:12.5px">${esc(cdObj.ten || 'Chưa gán chi đoàn')}${cdObj.ma ? ` (${esc(cdObj.ma)})` : ''}</b>
+    </div>
+   </div>`;
   }
  }
 
- if(curUser && curUser.role === 'cd'){
-  state.role = 'cd';
-  state.cdId = curUser.cdId || 1;
-  if(state.page === 'users' || state.page === 'duyet' || state.page === 'hoatdong' || state.page === 'bch' || state.page === 'sinhhoat' || state.page === 'sosanh' || state.page === 'matran'){
-   state.page = 'tongquan';
+ if(stagingResetSlot){
+  const showStagingReset = Boolean(window.APP_CONFIG && window.APP_CONFIG.IS_STAGING && isAdm && typeof window.loadStagingSeed === 'function');
+  if (showStagingReset) {
+   stagingResetSlot.innerHTML = '<button id="stagingResetBtn" type="button" class="btn-foot-staging">Nạp dữ liệu mẫu (Staging)</button>';
+   const sBtn = document.getElementById('stagingResetBtn');
+   if (sBtn) {
+    sBtn.onclick = () => {
+     if (!auth.isAdmin()) return alert('Chỉ Admin mới có quyền nạp dữ liệu mẫu Staging.');
+     xacNhan('Nạp lại bộ dữ liệu mẫu Staging?', 'Thao tác chỉ nạp dữ liệu tổng hợp trên bộ nhớ phiên làm việc hiện tại, không xóa dữ liệu Production.', () => {
+      DB = window.loadStagingSeed();
+      render();
+     });
+    };
+   }
+  } else {
+   stagingResetSlot.innerHTML = '';
   }
  }
 
- const menuItems = MENU[state.role] || MENU.lcd;
+ const menuItems = (MENU[state.role] || MENU.lcd).filter(([p]) => !(p === 'users' && !isAdm));
  nav.innerHTML=menuItems.map(([p,t])=>{
   if(!p) return `<div class="grp">${t}</div>`;
   if(p.startsWith('href:')){
    const url = p.slice(5);
-   return `<a href="${esc(url)}" class="nav-standalone">${t}<span class="nav-ext-arrow" aria-hidden="true">↗</span></a>`;
+   return `<a href="${esc(url)}" class="nav-standalone">${navIconSvg('tongket')}<span>${t}</span><span class="nav-ext-arrow" aria-hidden="true">↗</span></a>`;
   }
-  return `<a href="#${p}"${state.page===p||(p==='hoatdong'&&state.page==='khct')?' aria-current="page"':''} data-go="${p}">${t}</a>`;
+  return `<a href="#${p}"${state.page===p||(p==='hoatdong'&&state.page==='khct')?' aria-current="page"':''} data-go="${p}">${navIconSvg(p)}<span>${t}</span></a>`;
  }).join('');
- main.innerHTML=topBarHtml()+(PAGES[state.page]?PAGES[state.page]():PAGES.tongquan());
+
+ renderMobileBottomNav();
+
+ const targetPage = state.page;
+ const sessionEpoch = typeof dataApi !== 'undefined' ? dataApi._sessionEpoch : 0;
+
+ let pageContent;
+ if (targetPage === 'users' && !isAdm) {
+  pageContent = renderForbidden403({ title: '403 · Không có quyền quản trị', desc: 'Trang Quản trị tài khoản chỉ dành cho Quản trị viên (Admin).' });
+ } else if (curUser.role === 'cd' && LCD_ONLY_PAGES.has(targetPage)) {
+  pageContent = renderForbidden403({ title: '403 · Ngoài phạm vi Chi đoàn', desc: 'Chức năng này thuộc phạm vi điều hành của Ban Chấp hành Liên chi đoàn.' });
+ } else if (!PAGES[targetPage]) {
+  pageContent = renderNotFound404();
+ } else {
+  try {
+   pageContent = PAGES[targetPage]();
+  } catch (syncErr) {
+   console.error('Lỗi render trang:', syncErr);
+   pageContent = `<div class="card cds-status-page"><span class="pill p-crit">Lỗi hiển thị</span><h2>Không thể hiển thị trang</h2><p class="sub">${esc(syncErr.message || syncErr)}</p><button type="button" class="b-p" onclick="render()">Thử lại</button></div>`;
+  }
+ }
+
+ if (pageContent && typeof pageContent.then === 'function') {
+  main.innerHTML = topBarHtml() + `<div class="card cds-loading"><div class="login-loading-spinner" aria-hidden="true"></div><p class="t2" style="margin-top:12px">Đang tải dữ liệu trang...</p></div>`;
+  window.scrollTo(0,0);
+  pageContent.then(resolvedHtml => {
+   const curEpoch = typeof dataApi !== 'undefined' ? dataApi._sessionEpoch : 0;
+   if (seq !== _renderSeq || !auth.isLoggedIn() || curEpoch !== sessionEpoch || state.page !== targetPage) {
+    return;
+   }
+   main.innerHTML = topBarHtml() + (resolvedHtml || '');
+  }).catch(asyncErr => {
+   const curEpoch = typeof dataApi !== 'undefined' ? dataApi._sessionEpoch : 0;
+   if (seq !== _renderSeq || !auth.isLoggedIn() || curEpoch !== sessionEpoch || state.page !== targetPage) {
+    return;
+   }
+   main.innerHTML = topBarHtml() + `<div class="card cds-status-page"><span class="pill p-crit">Lỗi tải dữ liệu</span><h2>Không tải được nội dung</h2><p class="sub">${esc(asyncErr && asyncErr.message ? asyncErr.message : String(asyncErr || 'Lỗi không xác định'))}</p><button type="button" class="b-p" onclick="render()">Thử lại</button></div>`;
+  });
+  return;
+ }
+
+ main.innerHTML = topBarHtml() + (pageContent || '');
  window.scrollTo(0,0);
 }
 
 window.addEventListener('hashchange',()=>{
  const h=location.hash.slice(1);
- if(h&&PAGES[h]&&state.page!==h){state.page=h;render()}
+ if(!h) return;
+ if(state.page!==h){state.page=h;render()}
 });
-if(location.hash.slice(1)&&PAGES[location.hash.slice(1)]){
+if(location.hash.slice(1)){
  state.page=location.hash.slice(1);
 }
 
+document.addEventListener('keydown', e => {
+ if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+  const inp = document.getElementById('globalSearchInput');
+  if (inp) {
+   e.preventDefault();
+   inp.focus();
+   inp.select();
+  }
+ } else if (e.key === 'Escape') {
+  closeMobileDrawer();
+  const sr = document.getElementById('globalSearchResults');
+  if (sr) sr.classList.remove('open');
+ }
+});
+
+document.addEventListener('input', e => {
+ if (e.target && e.target.id === 'globalSearchInput') {
+  state.globalQ = e.target.value;
+  const sr = document.getElementById('globalSearchResults');
+  if (sr) {
+   sr.innerHTML = timKiemNhanhHtml(state.globalQ);
+   sr.classList.toggle('open', Boolean(state.globalQ.trim()));
+  }
+ }
+});
+
 document.addEventListener('click',e=>{
+ const mobileBtn = e.target.closest('#mobileMenuBtn');
+ if (mobileBtn) { openMobileDrawer(); return; }
+
+ const segBtn = e.target.closest('[data-switch-role]');
+ if (segBtn) {
+  const mode = segBtn.dataset.switchRole;
+  if (mode === 'lcd') {
+   state.role = 'lcd';
+   state.page = 'tongquan';
+  } else if (mode === 'cd' && DB.cd.length) {
+   state.role = 'cd';
+   if (!DB.cd.some(c => c.id === state.cdId)) state.cdId = DB.cd[0].id;
+   state.page = 'tongquan';
+  }
+  render();
+  return;
+ }
+
+ const searchHit = e.target.closest('[data-search-idx]');
+ if (searchHit) {
+  const list = layKetQuaTimKiemNhanh(state.globalQ);
+  const hit = list[+searchHit.dataset.searchIdx];
+  if (hit) {
+   state.globalQ = '';
+   go(hit.page, hit.extra);
+  }
+  return;
+ }
+
+ const searchWrap = document.getElementById('globalSearchWrap');
+ const searchResults = document.getElementById('globalSearchResults');
+ if (searchResults && searchWrap && !searchWrap.contains(e.target)) {
+  searchResults.classList.remove('open');
+ }
+
  const a=e.target.closest('[data-go]');
  if(a){e.preventDefault();go(a.dataset.go,a.dataset.kh?{khId:+a.dataset.kh}:null);return}
- 
+
  // Xử lý mở / đóng chuông thông báo
  const notifBtn=e.target.closest('#notifToggle');
  const notifDropdown=document.getElementById('notifDropdown');
@@ -799,30 +1174,9 @@ document.addEventListener('click',e=>{
  }
 });
 
-if(roleSel){
- roleSel.addEventListener('change',e=>{
-  if(typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.role === 'cd'){
-   state.role = 'cd';
-   state.cdId = auth.currentUser.cdId || 1;
-   render();
-   return;
-  }
-  const v=e.target.value;
-  if(v==='lcd'){state.role='lcd';state.page='tongquan'}
-  else{state.role='cd';state.cdId=+v;state.page='tongquan'}
-  render();
- });
-}
 themeBtn.addEventListener('click',()=>{
  const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
  document.documentElement.dataset.theme=cur==='dark'?'light':'dark';
-});
-resetBtn.addEventListener('click',()=>{
- if(typeof auth !== 'undefined' && auth.currentUser && auth.currentUser.role !== 'admin'){
-  alert('Chỉ Quản trị viên hệ thống (Admin) mới có quyền khôi phục dữ liệu mẫu.');
-  return;
- }
- xacNhan('Khôi phục dữ liệu mẫu?','Thao tác này chỉ ảnh hưởng dữ liệu trong phiên thử nghiệm.',()=>{DB=seed();render()});
 });
 window.formDoiMatKhauCaNhan = function(){
  if(typeof formDoiMatKhau === 'function') formDoiMatKhau();

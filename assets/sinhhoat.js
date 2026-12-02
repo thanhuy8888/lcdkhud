@@ -1,38 +1,40 @@
 /* Trang sinh hoạt LCĐ và bảng điểm danh. */
 /* ===================== TRANG — SINH HOẠT & ĐIỂM DANH ===================== */
 PAGES.sinhhoat = function () {
+ const ro = typeof isReadOnly === 'function' && isReadOnly();
  const hs = [...DB.hop].sort((a, b) => b.ngay.localeCompare(a.ngay));
  const daHop = buoiDaHop();
  const cot = [...DB.hop].sort((a, b) => a.ngay.localeCompare(b.ngay));
  const vangNhieu = DB.ns.filter(u => chuyenCan(u.id).vang >= VANG_CANH_BAO);
  const tyTB = Math.round(DB.ns.reduce((s, u) => s + chuyenCan(u.id).ty, 0) / (DB.ns.length || 1) * 100);
- const coQuyenSua = state.role !== 'cd' && (coQuyen('ql_nhansu') || isAdmin());
+ const coQuyenSua = !ro && state.role !== 'cd' && (coQuyen('ql_nhansu') || isAdmin());
 
- return `<div class="head"><div><h1>Sinh hoạt Liên chi đoàn</h1>
+ return `<div class="page-head"><div><h1>Sinh hoạt Liên chi đoàn</h1>
   <p class="sub">Sổ sinh hoạt hằng tuần, biên bản và điểm danh — số liệu này chấm thẳng vào tiêu chí chuyên cần của uỷ viên BCH.</p></div>
-  ${coQuyenSua ? '<button class="b-p end" onclick="formHop()">+ Thêm buổi sinh hoạt</button>' : ''}</div>
+  ${coQuyenSua ? '<button type="button" class="b-p end" onclick="formHop()">+ Thêm buổi sinh hoạt</button>' : ''}</div>
  <div class="grid g4">
-  ${tile('Buổi đã tổ chức', daHop.length, DB.hop.filter(h => h.ngay <= TODAY && !daDiemDanh(h)).length ? DB.hop.filter(h => h.ngay <= TODAY && !daDiemDanh(h)).length + ' buổi chưa chốt điểm danh' : 'tính đến ' + dmy(TODAY))}
-  ${tile('Tỷ lệ có mặt', tyTB + '%', 'Trung bình toàn bộ nhân sự LCĐ')}
-  ${tile('Vắng từ ' + VANG_CANH_BAO + ' buổi', vangNhieu.length, vangNhieu.length ? 'Cần nhắc nhở theo quy định' : 'Không có trường hợp nào')}
-  ${tile('Buổi chưa có biên bản', DB.hop.filter(h => h.ngay <= TODAY && !h.bienBan && !(h.tep || []).length).length, 'Thư ký cần bổ sung')}
+  ${tile('Buổi đã tổ chức', daHop.length, DB.hop.filter(h => h.ngay <= TODAY && !daDiemDanh(h)).length ? DB.hop.filter(h => h.ngay <= TODAY && !daDiemDanh(h)).length + ' buổi chưa chốt điểm danh' : 'tính đến ' + dmy(TODAY), { tone: 'navy' })}
+  ${tile('Tỷ lệ có mặt', tyTB + '%', 'Trung bình toàn bộ nhân sự LCĐ', { tone: 'primary' })}
+  ${tile('Vắng từ ' + VANG_CANH_BAO + ' buổi', vangNhieu.length, vangNhieu.length ? 'Cần nhắc nhở theo quy định' : 'Không có trường hợp nào', { tone: vangNhieu.length ? 'crit' : 'good' })}
+  ${tile('Buổi chưa có biên bản', DB.hop.filter(h => h.ngay <= TODAY && !h.bienBan && !(h.tep || []).length).length, 'Thư ký cần bổ sung', { tone: 'warn' })}
  </div>
  <div class="card"><header><h3>Sổ sinh hoạt</h3></header>
  <div class="scroll"><table><thead><tr><th>Ngày</th><th>Nội dung buổi sinh hoạt</th><th>Biên bản</th>
   <th class="n">Có mặt</th><th style="min-width:110px">Tỷ lệ</th><th></th></tr></thead>
- <tbody>${hs.map(h => {
+ <tbody>${hs.length ? hs.map(h => {
   const co = DB.ns.filter(u => { const d = ddOf(h.id, u.id); return d && d.co; }).length;
   const ty = DB.ns.length ? Math.round(co / DB.ns.length * 100) : 0;
 
   const bbHtml = h.bienBan ? (/^https?:\/\/|drive\.google\.com/i.test(h.bienBan) ?
-   hienThiLink(h.bienBan, 'Mở biên bản', coQuyenSua ? {
-    tieuDe: 'Biên bản họp ' + dmy(h.ngay),
-    url: h.bienBan,
-    onSave: async v => {
-     await dataApi.luuHop({ ...h, bienBan: v }, { isUpdate: true });
-     render();
-    }
-   } : null) + '<br>'
+   (ro ? (isSafeUrl(h.bienBan) ? `<a class="link-badge" href="${esc(h.bienBan)}" target="_blank" rel="noopener">Mở biên bản</a>` : esc(h.bienBan))
+    : hienThiLink(h.bienBan, 'Mở biên bản', coQuyenSua ? {
+     tieuDe: 'Biên bản họp ' + dmy(h.ngay),
+     url: h.bienBan,
+     onSave: async v => {
+      await dataApi.luuHop({ ...h, bienBan: v }, { isUpdate: true });
+      render();
+     }
+    } : null)) + '<br>'
    : (() => {
     const actId = dangKySuaLink({
      tieuDe: 'Biên bản họp ' + dmy(h.ngay),
@@ -42,7 +44,7 @@ PAGES.sinhhoat = function () {
       render();
      }
     });
-    return `<span class="link-item"><span>${esc(h.bienBan)}</span>${coQuyenSua ? `<button class="btn-edit-link" data-edit-link-id="${actId}">✏️</button>` : ''}</span><br>`;
+    return `<span class="link-item"><span>${esc(h.bienBan)}</span>${coQuyenSua ? `<button type="button" class="btn-edit-link" data-edit-link-id="${actId}">Sửa</button>` : ''}</span><br>`;
    })()
   ) : '';
 
@@ -51,13 +53,13 @@ PAGES.sinhhoat = function () {
   <td class="t2">
    ${bbHtml}
    ${(h.tep || []).length ? pill((h.tep || []).length + ' tệp đã tải', 'p-good') : (h.bienBan ? '' : pill('chưa có', 'p-warn'))}
-   <button class="b-s" onclick="formTep(${h.id})" style="margin-left:4px">Tệp</button>
+   <button type="button" class="b-s" onclick="formTep(${h.id})" style="margin-left:4px">Tệp</button>
   </td>
   <td class="n">${h.ngay <= TODAY ? co + '/' + DB.ns.length : '–'}</td>
   <td>${h.ngay <= TODAY ? `<span class="track"><i style="width:${ty}%;background:${ty >= 80 ? 'var(--good)' : 'var(--seq-4)'}"></i></span>` : ''}</td>
-  <td class="n">${coQuyenSua ? `<button class="b-s b-p" onclick="formDiemDanh(${h.id})">Điểm danh</button>
-   <button class="b-s" onclick="formHop(${h.id})">Sửa</button>` : ''}</td></tr>`;
- }).join('')}</tbody></table></div></div>
+  <td class="n">${coQuyenSua ? `<button type="button" class="b-s b-p" onclick="formDiemDanh(${h.id})">Điểm danh</button>
+   <button type="button" class="b-s" onclick="formHop(${h.id})">Sửa</button>` : '<span class="t2">Chỉ đọc</span>'}</td></tr>`;
+ }).join('') : `<tr><td colspan="6">${renderEmptyState({ title: 'Chưa có buổi sinh hoạt nào', desc: 'Thêm buổi sinh hoạt để lưu biên bản và điểm danh chuyên cần.' })}</td></tr>`}</tbody></table></div></div>
  ${(() => {
   const kho = DB.hop.flatMap(h => (h.tep || []).map(t => ({ h, t }))).sort((a, b) => b.h.ngay.localeCompare(a.h.ngay) || (b.t.taiLuc || '').localeCompare(a.t.taiLuc || ''));
   return `<div class="card" style="margin-top:14px"><header><h3>Kho biên bản theo ngày</h3>
@@ -110,7 +112,7 @@ document.addEventListener('click', e => {
 
 /** Xoay một ô điểm danh: chưa điểm danh → có mặt → đi muộn → vắng → chưa điểm danh. */
 function doiDiemDanh(hopId, nsId) {
- if (!window.__SELF_CHECK_MODE__ && (state.role === 'cd' || (typeof auth !== 'undefined' && auth.currentUser && !coQuyen('ql_nhansu') && !isAdmin()))) return;
+ if (!window.__SELF_CHECK_MODE__ && ((typeof isReadOnly === 'function' && isReadOnly()) || state.role === 'cd' || (typeof auth !== 'undefined' && auth.currentUser && !coQuyen('ql_nhansu') && !isAdmin()))) return;
  const d = ddOf(hopId, nsId);
  const snap = d ? { ...d } : null;
  let opPromise = null;
@@ -134,7 +136,8 @@ function doiDiemDanh(hopId, nsId) {
   return opPromise.catch(err => {
    DB.dd = DB.dd.filter(x => !(x.hopId === hopId && x.nsId === nsId));
    if (snap) DB.dd.push(snap);
-   alert('Lỗi lưu điểm danh lên máy chủ (đã hoàn tác): ' + (err.message || err));
+   const msg = typeof VF !== 'undefined' ? VF.classifyWriteError(err, { inFlight: true, idempotent: true }).message : (err.message || err);
+   alert('Lỗi lưu điểm danh lên máy chủ (đã hoàn tác): ' + msg);
    render();
   });
  }
@@ -142,7 +145,7 @@ function doiDiemDanh(hopId, nsId) {
 
 /** Đặt thẳng một trạng thái: 'co' | 'muon' | 'vang' | 'trong'. */
 function datDiemDanh(hopId, nsId, tt) {
- if (!window.__SELF_CHECK_MODE__ && (state.role === 'cd' || (typeof auth !== 'undefined' && auth.currentUser && !coQuyen('ql_nhansu') && !isAdmin()))) return;
+ if (!window.__SELF_CHECK_MODE__ && ((typeof isReadOnly === 'function' && isReadOnly()) || state.role === 'cd' || (typeof auth !== 'undefined' && auth.currentUser && !coQuyen('ql_nhansu') && !isAdmin()))) return;
  const prev = ddOf(hopId, nsId);
  const snap = prev ? { ...prev } : null;
  DB.dd = DB.dd.filter(d => !(d.hopId === hopId && d.nsId === nsId));
@@ -315,7 +318,8 @@ const bao = (tieuDe, noiDung) => {
 };
 
 async function formTep(hopId) {
- const coQuyenSua = state.role !== 'cd' && (coQuyen('ql_nhansu') || isAdmin());
+ const ro = typeof isReadOnly === 'function' && isReadOnly();
+ const coQuyenSua = !ro && state.role !== 'cd' && (coQuyen('ql_nhansu') || isAdmin());
  const h = DB.hop.find(x => x.id === hopId);
  if (!h) return;
  h.tep = h.tep || [];
@@ -327,7 +331,7 @@ async function formTep(hopId) {
   <input id="t_file" type="file" multiple accept="${TEP_ALLOWED_EXTS.map(x => '.' + x).join(',')}"></div>` : ''}
  <div id="t_err"></div>
  <div class="note">Tệp lưu trong bucket riêng tư <code>lcdkhud-files</code>, tối đa ${coTep(TEP_TOI_DA)}/tệp, chỉ định dạng cho phép (${TEP_ALLOWED_EXTS.join(', ')}). Đường dẫn lưu theo mã UUID an toàn.</div>
- <div class="row"><button type="button" class="b-s" id="btn_mig_from_tep">Chuyển tệp cũ từ IndexedDB...</button><button type="button" class="b-p end" id="dong_tep">Xong</button></div>`;
+ <div class="row">${coQuyenSua ? '<button type="button" class="b-s" id="btn_mig_from_tep">Chuyển tệp cũ từ IndexedDB...</button>' : ''}<button type="button" class="b-p end" id="dong_tep">Xong</button></div>`;
  dlg.showModal();
 
  const dongTep = dlgBody.querySelector('#dong_tep');
@@ -341,19 +345,24 @@ async function formTep(hopId) {
    const errBox = dlgBody.querySelector('#t_err');
    if (errBox) errBox.innerHTML = '';
    const fileInp = e.target;
+   if (!fileInp.files || !fileInp.files.length) return;
    fileInp.disabled = true;
+   let okCount = 0;
    for (const f of [...fileInp.files]) {
     try {
      await storageApi.uploadHopFile(hopId, f);
+     okCount++;
     } catch (err) {
+     const msg = VF.classifyWriteError(err, { inFlight: true }).message;
      if (errBox) {
-      errBox.insertAdjacentHTML('beforeend', `<div class="note" style="border-left-color:var(--crit);margin-bottom:8px">${esc(f.name)}: ${esc(err.message || err)}</div>`);
+      errBox.insertAdjacentHTML('beforeend', `<div class="form-err-banner err" style="margin-bottom:8px">${esc(f.name)}: ${esc(msg)}</div>`);
      }
     }
    }
    fileInp.disabled = false;
    fileInp.value = '';
    ds.innerHTML = dsTep(h, coQuyenSua);
+   if (okCount && typeof auth !== 'undefined' && auth.hienToast) auth.hienToast(`Đã tải lên ${okCount} tệp`);
    render();
   });
  }
@@ -361,42 +370,43 @@ async function formTep(hopId) {
 
 const dsTep = (h, coQuyenSua) => (h.tep || []).length ? `<div class="scroll" style="margin-bottom:12px"><table><tbody>
  ${(h.tep || []).map(t => `<tr><td><b>${esc(t.ten)}</b><div class="t2">${coTep(t.co)} · tải ${dmy(t.taiLuc)} ${t.storagePath ? pill('Storage', 'p-good') : pill('Cục bộ cũ', 'p-warn')}</div></td>
- <td class="n"><button class="b-s" onclick="moTep('${escJs(t.id)}')">Mở</button>
-  ${coQuyenSua ? `<button class="b-s b-no" onclick="xoaTep(${h.id},'${escJs(t.id)}')">Xoá</button>` : ''}</td></tr>`).join('')}
+ <td class="n"><button type="button" class="b-s" onclick="moTep('${escJs(t.id)}')">Mở</button>
+  ${coQuyenSua ? `<button type="button" class="b-s b-no" onclick="xoaTep(${h.id},'${escJs(t.id)}')">Xoá</button>` : ''}</td></tr>`).join('')}
  </tbody></table></div>` : '<p class="t2" style="margin:0 0 12px">Chưa có tệp nào cho buổi này.</p>';
 
 async function xoaTep(hopId, id) {
- if (state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
+ if ((typeof isReadOnly === 'function' && isReadOnly()) || state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
   alert('Bạn không có quyền xoá tệp sinh hoạt.');
   return;
  }
- try {
+ await VF.runGuardedAction(null, async () => {
   const res = await storageApi.deleteHopFile(hopId, id);
   if (res && res.warning) alert(res.warning);
   const h = DB.hop.find(x => x.id === hopId);
   const dsEl = dlgBody.querySelector('#t_ds');
   if (h && dsEl) dsEl.innerHTML = dsTep(h, true);
+  if (typeof auth !== 'undefined' && auth.hienToast) auth.hienToast('Đã xoá tệp đính kèm');
   render();
- } catch (err) {
-  alert('Xoá tệp thất bại: ' + (err.message || err));
- }
+ }, { form: dlgBody, busyKey: 'xtep_' + id, idempotent: true });
 }
 
 function formHop(id) {
- if (state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
+ if ((typeof isReadOnly === 'function' && isReadOnly()) || state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
   alert('Bạn không có quyền quản lý buổi sinh hoạt LCĐ.');
   return;
  }
  const h = id ? DB.hop.find(x => x.id === id) : { ten: 'Họp Liên chi đoàn KHUD', ngay: TODAY, noiDung: '', bienBan: '' };
  dlgBody.innerHTML = `<h2>${id ? 'Sửa' : 'Thêm'} buổi sinh hoạt</h2>
- <div class="f"><label for="p_ten">Tên buổi sinh hoạt</label><input id="p_ten" value="${esc(h.ten)}"></div>
- <div class="f"><label for="p_ngay">Thời gian</label><input id="p_ngay" type="date" value="${h.ngay}"></div>
- <div class="f"><label for="p_nd">Nội dung</label><textarea id="p_nd" style="width:100%;height:70px">${esc(h.noiDung)}</textarea></div>
- <div class="f"><label for="p_bb">Biên bản (tên file hoặc link Drive)</label><input id="p_bb" value="${esc(h.bienBan)}" placeholder="Biên bản họp 13-10.docx hoặc https://drive.google.com/…"></div>
- <div class="row" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="b-s" id="p_test_bb">🔗 Thử mở link</button></div>
- <div class="row"><button type="button" id="huy">Huỷ</button>
-  ${id ? '<button type="button" class="b-no" id="btn_xoa_hop">Xoá buổi họp</button>' : ''}
-  <button type="button" class="b-p end" id="luu">Lưu</button></div>`;
+ <div id="hopForm">
+  <div class="f"><label for="p_ten">Tên buổi sinh hoạt</label><input id="p_ten" name="p_ten" value="${esc(h.ten)}"></div>
+  <div class="f"><label for="p_ngay">Thời gian</label><input id="p_ngay" name="p_ngay" type="date" value="${esc(h.ngay||TODAY)}"></div>
+  <div class="f"><label for="p_nd">Nội dung</label><textarea id="p_nd" name="p_nd" style="width:100%;height:70px">${esc(h.noiDung)}</textarea></div>
+  <div class="f"><label for="p_bb">Biên bản (tên tài liệu hoặc link Drive hợp lệ)</label><input id="p_bb" name="p_bb" value="${esc(h.bienBan)}" placeholder="Biên bản họp 13-10.docx hoặc https://drive.google.com/…"></div>
+  <div class="row" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="b-s" id="p_test_bb">Thử mở link</button></div>
+  <div class="row"><button type="button" id="huy">Huỷ</button>
+   ${id ? '<button type="button" class="b-no" id="btn_xoa_hop">Xoá buổi họp</button>' : ''}
+   <button type="button" class="b-p end" id="luu">Lưu</button></div>
+ </div>`;
  dlg.showModal();
 
  const huy = dlgBody.querySelector('#huy');
@@ -409,9 +419,10 @@ function formHop(id) {
 
  dlgBody.querySelector('#p_test_bb').onclick = () => {
   const v = dlgBody.querySelector('#p_bb').value.trim();
-  if (!v) return alert('Vui lòng nhập link trước khi thử mở!');
+  if (!v) return VF.showFormBanner('#hopForm', 'Vui lòng nhập link trước khi thử mở.', 'err');
   const link = chuanHoaLink(v);
-  if (!link) return alert('Đường dẫn không hợp lệ hoặc không an toàn.');
+  if (!link) return VF.applyFieldErrors('#hopForm', { p_bb: 'Đường dẫn không hợp lệ hoặc không an toàn.' });
+  VF.clearFormErrors('#hopForm');
   window.open(link, '_blank', 'noopener,noreferrer');
  };
 
@@ -422,50 +433,51 @@ function formHop(id) {
  const luu = dlgBody.querySelector('#luu');
 
  luu.onclick = async () => {
-  if (!p_ten.value.trim()) return p_ten.focus();
+  const ten = p_ten.value.trim();
+  const ngay = p_ngay.value.trim();
   const rawBb = p_bb.value.trim();
-  const safeBb = isSafeUrl(rawBb) ? rawBb : (rawBb ? esc(rawBb) : '');
+  const looksLikeUrl = /^(https?:\/\/|javascript:|data:|vbscript:|file:|drive\.google\.com|docs\.google\.com)/i.test(rawBb) || rawBb.includes('://');
+  const cleanBb = rawBb ? (looksLikeUrl ? chuanHoaLink(rawBb) : rawBb) : '';
+  const errs = {
+   p_ten: VF.vRequired(ten, 'tên buổi sinh hoạt'),
+   p_ngay: VF.vDateISO(ngay, 'ngày sinh hoạt', true),
+   p_bb: (rawBb && looksLikeUrl && !cleanBb) ? 'Liên kết biên bản không hợp lệ hoặc dùng giao thức không an toàn.' : ''
+  };
+  if (!VF.applyFieldErrors('#hopForm', errs)) return;
+
   const o = {
-   ten: p_ten.value.trim(),
-   ngay: p_ngay.value,
+   ten,
+   ngay,
    noiDung: p_nd.value.trim(),
-   bienBan: safeBb
+   bienBan: cleanBb
   };
 
-  luu.disabled = true;
-  luu.textContent = 'Đang lưu...';
-
-  try {
+  await VF.runGuardedAction(luu, async () => {
    const hopRec = id ? { ...DB.hop.find(x => x.id === id), ...o, id } : o;
    const saved = await dataApi.luuHop(hopRec, { isNew: !id });
+   if (typeof auth !== 'undefined' && auth.hienToast) auth.hienToast(id ? 'Đã cập nhật buổi sinh hoạt' : 'Đã tạo buổi sinh hoạt');
    dlg.close();
    if (!id && saved && saved.data) {
     formDiemDanh(saved.data.id);
    } else {
     render();
    }
-  } catch (e) {
-   console.error('Lỗi khi lưu buổi họp:', e);
-   luu.disabled = false;
-   luu.textContent = 'Lưu';
-   alert('Lưu lên máy chủ thất bại: ' + (e.message || e));
-  }
+  }, { form: '#hopForm', loadingText: 'Đang lưu...' });
  };
 }
 
 function xoaHop(id) {
- if (state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
+ if ((typeof isReadOnly === 'function' && isReadOnly()) || state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
   alert('Bạn không có quyền xoá buổi sinh hoạt.');
   return;
  }
  dlg.close();
- xacNhan('Xoá buổi sinh hoạt?', 'Dữ liệu điểm danh và tệp đính kèm của buổi này cũng bị xoá.', async () => {
-  try {
+ xacNhan('Xoá buổi sinh hoạt?', 'Dữ liệu điểm danh và tệp đính kèm của buổi này cũng bị xoá.', async (btnOk) => {
+  await VF.runGuardedAction(btnOk, async () => {
    await dataApi.xoaHop(id);
+   if (typeof auth !== 'undefined' && auth.hienToast) auth.hienToast('Đã xoá buổi sinh hoạt');
+   dlg.close();
    render();
-  } catch (e) {
-   console.error('Lỗi khi xoá buổi họp trên máy chủ:', e);
-   alert('Xoá buổi họp trên máy chủ thất bại: ' + (e.message || e));
-  }
+  }, { form: dlgBody, loadingText: 'Đang xoá...', idempotent: true });
  });
 }

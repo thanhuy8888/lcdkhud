@@ -165,7 +165,9 @@ const auth = {
   const u = this.currentUser;
   if (u.role === 'cd') {
    state.role = 'cd';
-   state.cdId = u.cdId || 1;
+   state.cdId = u.cdId || (DB.cd && DB.cd[0] ? DB.cd[0].id : 1);
+  } else if (u.role === 'bbt') {
+   state.role = 'lcd';
   } else {
    if (state.role !== 'cd') {
     state.role = 'lcd';
@@ -294,7 +296,7 @@ const auth = {
   }
  },
 
- hienToast(msg) {
+ hienToast(msg, type) {
   let t = document.getElementById('toastBox');
   if (!t) {
    t = document.createElement('div');
@@ -302,12 +304,13 @@ const auth = {
    t.className = 'toast-box';
    document.body.appendChild(t);
   }
-  t.textContent = '✓ ' + msg;
+  t.className = 'toast-box' + (type === 'err' ? ' is-err' : type === 'warn' ? ' is-warn' : '');
+  t.textContent = (type === 'err' ? '✕ ' : type === 'warn' ? '! ' : '✓ ') + msg;
   t.classList.add('show');
   clearTimeout(this._toastTimer);
   this._toastTimer = setTimeout(() => {
    t.classList.remove('show');
-  }, 2200);
+  }, type === 'err' || type === 'warn' ? 3800 : 2400);
  },
 
  _EYE_SVG: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -353,6 +356,8 @@ const auth = {
  },
 
  renderTrangDangNhap() {
+  const cfg = window.APP_CONFIG || {};
+  const isProd = Boolean(cfg.IS_PROD || cfg.APP_ENV === 'production');
   if (this.status === 'unconfigured') {
    return `
    <div class="login-layout">
@@ -361,29 +366,30 @@ const auth = {
      <div class="login-form-box">
       ${this._renderMobileBrand()}
       <header class="login-header">
-       <h2 class="login-form-title">Cấu hình kết nối hệ thống</h2>
-       <p class="login-form-desc">Hệ thống chưa tìm thấy thông tin kết nối Supabase (URL & Public Anon Key).</p>
+       <h2 class="login-form-title">${isProd ? 'Lỗi cấu hình môi trường' : 'Cấu hình kết nối hệ thống'}</h2>
+       <p class="login-form-desc">${isProd
+        ? 'Ứng dụng Production chưa được cấu hình biến môi trường Supabase hợp lệ.'
+        : 'Hệ thống chưa tìm thấy thông tin kết nối Supabase (URL & Publishable Anon Key).'}</p>
       </header>
-      <div class="login-card-unconfigured">
-       <p class="t2" style="line-height:1.6;margin-bottom:12px">Ứng dụng bảo mật qua Supabase Auth & PostgreSQL RLS. Để kích hoạt:</p>
-       <ol class="t2" style="line-height:1.6;padding-left:18px;margin:0 0 16px">
-        <li>Sao chép <code>.env.example</code> thành <code>.env.local</code> và điền thông tin dự án.</li>
-        <li>Chạy các migration trong thư mục <code>supabase/migrations/</code>.</li>
-        <li>Hoặc cấu hình nhanh phía dưới để chạy thử nghiệm:</li>
-       </ol>
+      <div class="login-card-unconfigured" id="cfgFormBox">
+       ${isProd ? `
+       <div class="form-err-banner err" role="alert">${esc(cfg.CONFIG_ERROR || 'Thiếu SUPABASE_URL hoặc SUPABASE_ANON_KEY khi build Production.')}</div>
+       <p class="t2" style="line-height:1.6;margin:0">Vui lòng kiểm tra biến môi trường <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, <code>APP_ENV=production</code> trên Vercel Project Settings và redeploy. Hệ thống Production không cho phép nhập cấu hình thủ công trên trình duyệt.</p>
+       ` : `
+       <p class="t2" style="line-height:1.6;margin-bottom:12px">Ứng dụng bảo mật qua Supabase Auth &amp; PostgreSQL RLS. Nhập cấu hình cho môi trường local / staging:</p>
        <div class="login-field">
         <label for="cfg_url" class="login-label">Supabase Project URL</label>
         <div class="login-input-wrap">
-         <input id="cfg_url" class="login-input" placeholder="https://xyzcompany.supabase.co" value="${esc(window.APP_CONFIG ? window.APP_CONFIG.SUPABASE_URL : '')}">
+         <input id="cfg_url" name="cfg_url" class="login-input" placeholder="https://xyzcompany.supabase.co" value="${esc(cfg.SUPABASE_URL || '')}">
         </div>
        </div>
        <div class="login-field">
         <label for="cfg_key" class="login-label">Supabase Publishable Anon Key</label>
         <div class="login-input-wrap">
-         <input id="cfg_key" class="login-input" placeholder="eyJhbGciOi..." value="${esc(window.APP_CONFIG ? window.APP_CONFIG.SUPABASE_ANON_KEY : '')}">
+         <input id="cfg_key" name="cfg_key" class="login-input" placeholder="eyJhbGciOi..." value="${esc(cfg.SUPABASE_ANON_KEY || '')}">
         </div>
        </div>
-       <button type="button" class="login-submit-btn" style="margin-top:12px" onclick="luuConfigTamThoi()">Lưu cấu hình và tiếp tục</button>
+       <button type="button" class="login-submit-btn" style="margin-top:12px" onclick="luuConfigTamThoi()">Lưu cấu hình và tiếp tục</button>`}
       </div>
      </div>
     </section>
@@ -526,114 +532,217 @@ const auth = {
  }
 };
 
+function isServiceRoleKeyClient(key) {
+ const k = String(key || '').trim();
+ if (!k) return false;
+ if (/^sb_secret_/i.test(k)) return true;
+ const parts = k.split('.');
+ if (parts.length !== 3) return false;
+ try {
+  const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+  const json = JSON.parse(atob(b64));
+  return String(json && json.role || '').toLowerCase() === 'service_role';
+ } catch (e) {
+  return false;
+ }
+}
+
 function luuConfigTamThoi() {
- const url = document.getElementById('cfg_url').value.trim();
- const key = document.getElementById('cfg_key').value.trim();
- if (!url || !key) {
-  alert('Vui lòng nhập cả Supabase Project URL và Publishable Anon Key.');
+ const cfg = window.APP_CONFIG || {};
+ if (cfg.IS_PROD || cfg.APP_ENV === 'production') {
+  alert('Không cho phép ghi cấu hình thủ công trên môi trường Production.');
   return;
  }
+ const url = (document.getElementById('cfg_url') || {}).value ? document.getElementById('cfg_url').value.trim() : '';
+ const key = (document.getElementById('cfg_key') || {}).value ? document.getElementById('cfg_key').value.trim() : '';
+ const errors = {
+  cfg_url: VF.vRequired(url, 'Supabase Project URL') || VF.vSafeUrlOptional(url, 'Supabase Project URL'),
+  cfg_key: VF.vRequired(key, 'Supabase Publishable Anon Key') || (isServiceRoleKeyClient(key) ? 'Không được phép nhập service_role key vào trình duyệt!' : '')
+ };
+ if (!VF.applyFieldErrors('#cfgFormBox', errors)) return;
  try {
   localStorage.setItem('lcdkhud_supabase_url', url);
   localStorage.setItem('lcdkhud_supabase_anon_key', key);
-  window.APP_CONFIG = { SUPABASE_URL: url, SUPABASE_ANON_KEY: key };
+  window.APP_CONFIG = Object.assign({}, cfg, { SUPABASE_URL: url, SUPABASE_ANON_KEY: key, CONFIG_ERROR: '' });
   window._supabaseClient = null;
   auth.init();
  } catch (e) {
-  alert('Không thể lưu cấu hình: ' + e.message);
+  VF.showFormBanner('#cfgFormBox', 'Không thể lưu cấu hình: ' + e.message, 'err');
  }
 }
 
 function formQuenMatKhau() {
  dlgBody.innerHTML = `<h2>Quên mật khẩu</h2>
  <p class="sub">Nhập email tài khoản đã đăng ký để nhận liên kết khôi phục mật khẩu.</p>
- <div class="f">
-  <label for="f_email">Email đăng nhập</label>
-  <input id="f_email" class="login-input" type="email" placeholder="name@vnu.edu.vn" autocomplete="email" required>
- </div>
- <div class="row" style="margin-top:16px">
-  <button type="button" id="huy">Huỷ</button>
-  <button type="button" class="b-p end" id="gui">Gửi email khôi phục</button>
+ <div id="forgotForm">
+  <div class="f">
+   <label for="f_email">Email đăng nhập</label>
+   <input id="f_email" name="f_email" class="login-input" type="email" placeholder="name@vnu.edu.vn" autocomplete="email" required>
+  </div>
+  <div class="row" style="margin-top:16px">
+   <button type="button" id="huy">Huỷ</button>
+   <button type="button" class="b-p end" id="gui">Gửi email khôi phục</button>
+  </div>
  </div>`;
  dlg.showModal();
  dlgBody.querySelector('#huy').onclick = () => dlg.close();
- dlgBody.querySelector('#gui').onclick = async () => {
+ const btn = dlgBody.querySelector('#gui');
+ btn.onclick = async () => {
   const mail = dlgBody.querySelector('#f_email').value.trim();
-  if (!mail) {
-   alert('Vui lòng nhập địa chỉ email.');
-   return;
-  }
-  const btn = dlgBody.querySelector('#gui');
-  btn.disabled = true;
-  btn.textContent = 'Đang gửi…';
-  const res = await auth.quenMatKhau(mail);
-  alert(res.msg);
-  if (res.ok) dlg.close();
-  else {
-   btn.disabled = false;
-   btn.textContent = 'Gửi email khôi phục';
-  }
+  const mailErr = VF.vEmail(mail, true);
+  if (!VF.applyFieldErrors('#forgotForm', { f_email: mailErr })) return;
+  const res = await VF.runGuardedAction(btn, async () => {
+   const out = await auth.quenMatKhau(mail);
+   if (!out.ok) throw new Error(out.msg);
+   alert(out.msg);
+   dlg.close();
+  }, { form: '#forgotForm', loadingText: 'Đang gửi…', idempotent: true });
+  return res;
  };
 }
 
 function formDoiMatKhau() {
- dlgBody.innerHTML = `<h2>🔒 Đổi mật khẩu tài khoản</h2>
+ dlgBody.innerHTML = `<h2>Đổi mật khẩu tài khoản</h2>
  <p class="sub">Cập nhật mật khẩu mới cho tài khoản hiện tại (${esc(auth.currentUser ? auth.currentUser.email : '')}).</p>
- <div class="f">
-  <label for="f_new_pass">Mật khẩu mới (tối thiểu 6 ký tự)</label>
-  <input id="f_new_pass" type="password" required>
- </div>
- <div class="f">
-  <label for="f_confirm_pass">Xác nhận mật khẩu mới</label>
-  <input id="f_confirm_pass" type="password" required>
- </div>
- <div class="row">
-  <button type="button" id="huy">Huỷ</button>
-  <button type="button" class="b-p end" id="luu">Đổi mật khẩu</button>
+ <div id="changePassForm">
+  <div class="f">
+   <label for="f_new_pass">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+   <input id="f_new_pass" name="f_new_pass" type="password" autocomplete="new-password" required>
+  </div>
+  <div class="f">
+   <label for="f_confirm_pass">Xác nhận mật khẩu mới</label>
+   <input id="f_confirm_pass" name="f_confirm_pass" type="password" autocomplete="new-password" required>
+  </div>
+  <div class="row">
+   <button type="button" id="huy">Huỷ</button>
+   <button type="button" class="b-p end" id="luu">Đổi mật khẩu</button>
+  </div>
  </div>`;
  dlg.showModal();
  dlgBody.querySelector('#huy').onclick = () => dlg.close();
- dlgBody.querySelector('#luu').onclick = async () => {
+ const btn = dlgBody.querySelector('#luu');
+ btn.onclick = async () => {
   const p1 = dlgBody.querySelector('#f_new_pass').value;
   const p2 = dlgBody.querySelector('#f_confirm_pass').value;
-  if (!p1 || p1.length < 6) {
-   alert('Mật khẩu mới phải có tối thiểu 6 ký tự!');
-   return;
-  }
-  if (p1 !== p2) {
-   alert('Xác nhận mật khẩu mới không khớp!');
-   return;
-  }
-  const res = await auth.doiMatKhau(p1);
-  if (!res.ok) {
-   alert(res.msg);
-  } else {
-   alert('Đã đổi mật khẩu thành công!');
+  const errs = {
+   f_new_pass: !p1 ? 'Vui lòng nhập mật khẩu mới.' : (p1.length < 6 ? 'Mật khẩu mới phải có tối thiểu 6 ký tự.' : ''),
+   f_confirm_pass: !p2 ? 'Vui lòng xác nhận mật khẩu mới.' : (p1 !== p2 ? 'Xác nhận mật khẩu mới không khớp.' : '')
+  };
+  if (!VF.applyFieldErrors('#changePassForm', errs)) return;
+  await VF.runGuardedAction(btn, async () => {
+   const out = await auth.doiMatKhau(p1);
+   if (!out.ok) throw new Error(out.msg);
+   auth.hienToast('Đã đổi mật khẩu thành công');
    dlg.close();
-  }
+  }, { form: '#changePassForm', loadingText: 'Đang cập nhật…', idempotent: true });
  };
 }
 
-/* ===================== TRANG QUẢN TRỊ TÀI KHOẢN & PHÂN QUYỀN (ADMIN ONLY) ===================== */
+/* ===================== TRANG HỒ SƠ CÁ NHÂN & QUẢN TRỊ TÀI KHOẢN ===================== */
+PAGES.me = function() {
+ const u = auth.currentUser;
+ if (!u) return renderForbidden403({ title: 'Chưa đăng nhập', desc: 'Vui lòng đăng nhập để xem hồ sơ cá nhân.' });
+ const rInfo = ROLE_INFO[u.role] || ROLE_INFO.cd;
+ const cdObj = u.cdId ? CD(u.cdId) : null;
+ return `
+ <div class="page-head">
+  <div>
+   <h1>Hồ sơ cá nhân</h1>
+   <p class="sub">Thông tin tài khoản, phạm vi quyền hạn và bảo mật đăng nhập.</p>
+  </div>
+  <div class="page-head-act">
+   <button type="button" class="b-s" onclick="formDoiMatKhau()">Đổi mật khẩu</button>
+   <button type="button" class="b-no" onclick="auth.logout()">Đăng xuất</button>
+  </div>
+ </div>
+
+ <div class="grid g2">
+  <div class="card">
+   <div class="user-profile-hero">
+    <div class="user-avatar-xl">${esc((u.ten || 'U').slice(0, 1).toUpperCase())}</div>
+    <div>
+     <h2 style="margin:0 0 4px">${esc(u.ten)}</h2>
+     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <span class="pill ${rInfo.badge}">${esc(rInfo.ten)}</span>
+      ${cdObj && cdObj.ma ? `<span class="pill p-xs">${esc(cdObj.ma)} · ${esc(cdObj.ten)}</span>` : ''}
+     </div>
+     <div class="t2" style="margin-top:6px;font-size:12.5px">${esc(u.email)}</div>
+    </div>
+   </div>
+
+   <form id="meProfileForm" onsubmit="luuHoSoCaNhan(event)" style="margin-top:18px" novalidate>
+    <div class="f">
+     <label for="me_ten">Họ và tên hiển thị</label>
+     <input id="me_ten" name="me_ten" value="${esc(u.ten)}" required>
+    </div>
+    <div class="f">
+     <label for="me_sdt">Số điện thoại liên hệ</label>
+     <input id="me_sdt" name="me_sdt" value="${esc(u.sdt || '')}" placeholder="0912345678">
+    </div>
+    <div class="row">
+     <button type="submit" id="me_save_btn" class="b-p">Lưu thông tin cá nhân</button>
+    </div>
+   </form>
+  </div>
+
+  <div class="card">
+   <h3>Quyền hạn hiện tại trên hệ thống</h3>
+   <p class="sub">${esc(rInfo.desc)}</p>
+   <div class="perm-pill-list">
+    ${DANH_SACH_QUYEN.map(q => {
+     const has = auth.coQuyen(q.id, u);
+     return `<div class="perm-check-row ${has ? 'is-on' : 'is-off'}">
+      <span class="pill ${has ? 'p-good' : 'p-xs'}">${has ? 'Có quyền' : 'Không'}</span>
+      <div><b>${esc(q.ten)}</b><div class="t2">${esc(q.desc || '')}</div></div>
+     </div>`;
+    }).join('')}
+   </div>
+  </div>
+ </div>`;
+};
+
+async function luuHoSoCaNhan(e) {
+ e.preventDefault();
+ const u = auth.currentUser;
+ if (!u) return;
+ const ten = (document.getElementById('me_ten') || {}).value ? document.getElementById('me_ten').value.trim() : '';
+ const rawSdt = (document.getElementById('me_sdt') || {}).value || '';
+ const sdt = typeof chuanHoaMaSo === 'function' ? chuanHoaMaSo(rawSdt) : rawSdt.trim();
+ const errs = {
+  me_ten: VF.vRequired(ten, 'họ và tên'),
+  me_sdt: VF.vPhoneOptional(sdt)
+ };
+ if (!VF.applyFieldErrors('#meProfileForm', errs)) return;
+ const btn = document.getElementById('me_save_btn');
+ const client = getSupabaseClient();
+ await VF.runGuardedAction(btn, async () => {
+  if (!client) throw new Error('Chưa kết nối Supabase.');
+  const { error } = await client.from('profiles').update({ ten, sdt }).eq('id', u.id);
+  if (error) throw error;
+  u.ten = ten;
+  u.sdt = sdt;
+  auth.hienToast('Đã cập nhật hồ sơ cá nhân');
+  render();
+ }, { form: '#meProfileForm', loadingText: 'Đang lưu…', idempotent: true });
+}
+
 PAGES.users = async function() {
  const curUser = auth.currentUser;
  if (!curUser || curUser.role !== 'admin') {
-  return `
-  <div class="card" style="text-align:center;padding:48px 24px">
-   <div style="font-size:48px;margin-bottom:12px">🚫</div>
-   <h2>Không có quyền truy cập</h2>
-   <p class="sub">Trang Quản trị & Phân quyền chỉ dành riêng cho Quản trị viên hệ thống (Admin).</p>
-   <button class="b-p" onclick="go('tongquan')" type="button">Quay lại Trang chủ</button>
-  </div>`;
+  return renderForbidden403({
+   title: '403 · Không có quyền truy cập',
+   desc: 'Trang Quản trị tài khoản & Phân quyền chỉ dành riêng cho Quản trị viên hệ thống (Admin).'
+  });
  }
 
  const client = getSupabaseClient();
  let profiles = [];
  if (client) {
-  try {
-   const { data } = await client.from('profiles').select('*').order('created_at');
-   profiles = data || [];
-  } catch (e) {}
+  const { data, error } = await client.from('profiles').select('*').order('created_at');
+  if (error) {
+   throw new Error('Không tải được danh sách tài khoản từ Supabase: ' + (error.message || error));
+  }
+  profiles = data || [];
  }
 
  const totalCount = profiles.length;
@@ -642,168 +751,317 @@ PAGES.users = async function() {
  const cdCount = profiles.filter(x => x.role === 'cd').length;
  const activeCount = profiles.filter(x => x.active !== false).length;
 
- state.userTab = state.userTab || 'list';
+ const tab = state.userTab || 'accounts';
+ const qKw = String(state.userQ || '').trim().toLowerCase();
+ const rFilter = state.userRoleFilter || 'all';
+ const stFilter = state.userStFilter || 'all';
 
- return `
- <div class="card" style="margin-bottom:14px">
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
-   <div>
-    <h1>👥 Quản trị tài khoản & Phân quyền máy chủ</h1>
-    <p class="sub" style="margin-bottom:0">Quản trị danh tính người dùng và phân quyền dựa trên Row-Level Security (RLS) của Supabase.</p>
-   </div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="b-p" onclick="formMoiTaiKhoan()" type="button">+ Cấp tài khoản mới</button>
-    <button class="b-s" onclick="moHuongDanPhanQuyen()" type="button">ℹ️ Giải thích quyền</button>
-   </div>
+ const filtered = profiles.filter(u => {
+  if (rFilter !== 'all' && u.role !== rFilter) return false;
+  if (stFilter === 'active' && u.active === false) return false;
+  if (stFilter === 'locked' && u.active !== false) return false;
+  if (qKw && !(String(u.ten || '') + ' ' + String(u.email || '')).toLowerCase().includes(qKw)) return false;
+  return true;
+ });
+
+ const tabsBar = `
+ <div class="cds-tabs" role="tablist" aria-label="Quản trị hệ thống">
+  <button type="button" role="tab" aria-selected="${tab==='accounts'}" class="cds-tab${tab==='accounts'?' active':''}" data-utab="accounts">Tài khoản &amp; Phân quyền</button>
+  <button type="button" role="tab" aria-selected="${tab==='criteria'}" class="cds-tab${tab==='criteria'?' active':''}" data-utab="criteria">Khung tiêu chí KPI</button>
+  <button type="button" role="tab" aria-selected="${tab==='data'}" class="cds-tab${tab==='data'?' active':''}" data-utab="data">Dữ liệu &amp; Sao lưu</button>
+ </div>`;
+
+ const headCard = `
+ <div class="page-head">
+  <div>
+   <h1>Quản trị hệ thống &amp; Tài khoản</h1>
+   <p class="sub">Quản trị danh tính Supabase Auth, phân quyền RLS và tham chiếu khung tiêu chí vận hành.</p>
+  </div>
+  <div class="page-head-act">
+   <button class="b-s" onclick="moHuongDanPhanQuyen()" type="button">Cơ chế phân quyền</button>
+   <button class="b-p" onclick="formMoiTaiKhoan()" type="button">+ Cấp tài khoản mới</button>
   </div>
  </div>
+ ${tabsBar}`;
 
+ if (tab === 'criteria') {
+  return `${headCard}
+  <div class="note warn" style="margin-bottom:14px">
+   <b>Chế độ chỉ đọc (Chờ BCH phê duyệt):</b> Khung tiêu chí chấm điểm KPI hiện giữ nguyên theo quy định hiện hành để đảm bảo nhất quán số liệu. Mọi điều chỉnh công thức hoặc mức trần sẽ thực hiện sau khi BCH LCĐ thống nhất chính thức (xem <code>docs/KPI_REVIEW_BCH.md</code>).
+  </div>
+  <div class="card" style="margin-bottom:14px">
+   <h3>5 Tiêu chí đánh giá Chi đoàn</h3>
+   <div class="table-wrap">
+    <table>
+     <thead><tr><th>Mã</th><th>Trụ cột tiêu chí</th><th class="n">Điểm tối đa</th><th>Màu nhận diện</th></tr></thead>
+     <tbody>
+      ${CRIT.map(c => `<tr>
+       <td><span class="pill p-xs">${esc(String(c.id || '').toUpperCase())}</span></td>
+       <td><b>${esc(c.ten)}</b></td>
+       <td class="n"><b>${c.max} đ</b></td>
+       <td><span class="color-dot" style="background:${esc(c.c)}"></span><code>${esc(c.c)}</code></td>
+      </tr>`).join('')}
+     </tbody>
+    </table>
+   </div>
+  </div>
+  <div class="grid g2">
+   <div class="card">
+    <h3>Thang xếp loại thi đua</h3>
+    <table>
+     <thead><tr><th>Xếp loại</th><th class="n">Ngưỡng tối thiểu</th></tr></thead>
+     <tbody>
+      ${RANKS.map(r => `<tr><td><span class="pill ${r[2]}">${esc(r[1])}</span></td><td class="n"><b>&ge; ${r[0]} điểm</b></td></tr>`).join('')}
+     </tbody>
+    </table>
+   </div>
+   <div class="card">
+    <h3>Quy tắc khấu trừ &amp; cảnh báo</h3>
+    <ul class="cds-rule-list">
+     <li><b>Nộp hồ sơ trễ hạn:</b> Giữ tối đa <b>${Math.round(TRE_PHAT * 100)}%</b> điểm công nhận (khấu trừ ${Math.round((1 - TRE_PHAT) * 100)}%).</li>
+     <li><b>Vắng sinh hoạt không phép:</b> Cảnh báo từ <b>${VANG_CANH_BAO}</b> buổi vắng không phép trở lên.</li>
+     <li><b>Hồ sơ chờ duyệt / trả lại:</b> Không tính điểm cho đến khi BCH LCĐ xác nhận trạng thái <i>Đã duyệt</i>.</li>
+    </ul>
+   </div>
+  </div>`;
+ }
+
+ if (tab === 'data') {
+  const isStaging = Boolean(window.APP_CONFIG && window.APP_CONFIG.IS_STAGING);
+  return `${headCard}
+  <div class="grid g2">
+   <div class="card">
+    <h3>Đồng bộ, Xuất &amp; Phục hồi dữ liệu</h3>
+    <p class="sub">Dữ liệu nghiệp vụ nằm trên PostgreSQL &amp; Supabase Storage theo đúng phạm vi quyền RLS.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+     <button type="button" class="b-p" onclick="formQuanLyDuLieu()">Mở trình Quản lý dữ liệu</button>
+     <button type="button" class="b-s" onclick="xuatBackupJSON()">Xuất JSON phạm vi tài khoản</button>
+     <button type="button" class="b-s" onclick="moCongCuChuyenTepCu()">Chuyển tệp IndexedDB cũ</button>
+    </div>
+   </div>
+   <div class="card">
+    <h3>Trạng thái môi trường vận hành</h3>
+    <p class="sub">Phân tách môi trường Production và Staging.</p>
+    <div class="cds-env-info">
+     <div>Môi trường hiện tại: <span class="pill ${isStaging ? 'p-warn' : 'p-good'}">${esc((window.APP_CONFIG && window.APP_CONFIG.APP_ENV) || 'local')}</span></div>
+     <div class="t2" style="margin-top:8px">Bản Production loại bỏ hoàn toàn dữ liệu mẫu và nút khôi phục dữ liệu demo. Quy trình tách dự án xem tại <code>docs/HUONG_DAN_STAGING_VERCEL.md</code>.</div>
+    </div>
+   </div>
+  </div>`;
+ }
+
+ return `${headCard}
  <div class="grid g4" style="margin-bottom:14px">
-  <div class="tile">
-   <div class="lbl">TỔNG TÀI KHOẢN</div>
-   <div class="val">${totalCount}</div>
-   <div class="foot">Đang hoạt động: <b>${activeCount}</b> / ${totalCount}</div>
-  </div>
-  <div class="tile">
-   <div class="lbl">QUẢN TRỊ VIÊN (ADMIN)</div>
-   <div class="val" style="color:var(--crit)">${adminCount}</div>
-   <div class="foot">Toàn quyền hệ thống</div>
-  </div>
-  <div class="tile">
-   <div class="lbl">BCH LIÊN CHI ĐOÀN</div>
-   <div class="val" style="color:var(--accent)">${lcdCount}</div>
-   <div class="foot">Quản lý cấp khoa</div>
-  </div>
-  <div class="tile">
-   <div class="lbl">BCH CHI ĐOÀN LỚP</div>
-   <div class="val" style="color:var(--good)">${cdCount}</div>
-   <div class="foot">Tài khoản nộp báo cáo</div>
-  </div>
+  ${tile('TỔNG TÀI KHOẢN', totalCount, `Hoạt động: <b>${activeCount}</b> / ${totalCount}`, { tone: 'navy' })}
+  ${tile('QUẢN TRỊ VIÊN', adminCount, 'Toàn quyền cấu hình', { tone: 'crit' })}
+  ${tile('BCH LIÊN CHI ĐOÀN', lcdCount, 'Điều hành cấp khoa', { tone: 'primary' })}
+  ${tile('BCH CHI ĐOÀN', cdCount, 'Nộp báo cáo & đoàn viên', { tone: 'good' })}
  </div>
 
- <div class="card">
+ <div class="card" style="margin-bottom:14px">
+  <div class="filter-bar">
+   <input type="search" id="userSearchInput" value="${esc(state.userQ || '')}" placeholder="Tìm theo tên hoặc email..." aria-label="Tìm tài khoản">
+   <select id="userRoleFilterSel" aria-label="Lọc vai trò">
+    <option value="all"${rFilter==='all'?' selected':''}>Tất cả vai trò</option>
+    <option value="admin"${rFilter==='admin'?' selected':''}>Admin</option>
+    <option value="lcd"${rFilter==='lcd'?' selected':''}>BCH LCĐ</option>
+    <option value="cd"${rFilter==='cd'?' selected':''}>Chi đoàn</option>
+    <option value="bbt"${rFilter==='bbt'?' selected':''}>Ban Biên tập</option>
+   </select>
+   <select id="userStFilterSel" aria-label="Lọc trạng thái">
+    <option value="all"${stFilter==='all'?' selected':''}>Tất cả trạng thái</option>
+    <option value="active"${stFilter==='active'?' selected':''}>Đang hoạt động</option>
+    <option value="locked"${stFilter==='locked'?' selected':''}>Đã khóa</option>
+   </select>
+  </div>
+
   <div class="table-wrap">
    <table>
     <thead>
      <tr>
-      <th>Email / Tên</th>
+      <th>Người dùng / Email</th>
       <th>Vai trò</th>
       <th>Chi đoàn</th>
       <th>Trạng thái</th>
-      <th>Số quyền</th>
+      <th>Quyền</th>
       <th class="n">Thao tác</th>
      </tr>
     </thead>
     <tbody>
-     ${profiles.map(u => {
+     ${filtered.length ? filtered.map(u => {
       const info = ROLE_INFO[u.role] || ROLE_INFO.cd;
       const cdObj = u.cd_id ? (DB.cd.find(c => c.id === u.cd_id)) : null;
       const qCount = Array.isArray(u.quyen) ? u.quyen.length : 0;
-      const isCur = curUser.id === u.id;
       return `
       <tr>
        <td>
         <b>${esc(u.ten || u.email)}</b>
-        <div class="t2" style="font-size:11px">${esc(u.email)}</div>
+        <div class="t2" style="font-size:11.5px">${esc(u.email)}</div>
        </td>
-       <td><span class="pill ${info.badge}">${info.icon} ${info.ten}</span></td>
+       <td><span class="pill ${info.badge}">${esc(info.ten)}</span></td>
        <td>${cdObj ? `<span class="pill p-xs">${esc(cdObj.ma)}</span>` : '<span class="t2">–</span>'}</td>
        <td>
         <span class="pill ${u.active !== false ? 'p-good' : 'p-crit'}">
-         ${u.active !== false ? '● Hoạt động' : '🔒 Đã khóa'}
+         ${u.active !== false ? 'Hoạt động' : 'Đã khóa'}
         </span>
        </td>
        <td><span class="pill p-xs">${qCount} quyền</span></td>
        <td class="n">
-        <button class="b-s" onclick="formSuaProfile('${u.id}')" type="button">✏️ Sửa vai trò/quyền</button>
+        <button class="b-s" onclick="formSuaProfile('${escJs(u.id)}')" type="button">Sửa phân quyền</button>
        </td>
       </tr>`;
-     }).join('')}
+     }).join('') : `<tr><td colspan="6">${renderEmptyState({ title: 'Không có tài khoản phù hợp', desc: 'Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc vai trò.' })}</td></tr>`}
+    </tbody>
+   </table>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>Ma trận phân quyền mặc định theo vai trò</h3>
+  <p class="sub">Tham chiếu các quyền chi tiết được RLS và tầng giao diện kiểm soát.</p>
+  <div class="table-wrap">
+   <table class="perm-matrix-table">
+    <thead>
+     <tr>
+      <th>Quyền nghiệp vụ</th>
+      <th class="c">Admin</th>
+      <th class="c">BCH LCĐ</th>
+      <th class="c">Chi đoàn</th>
+      <th class="c">Ban Biên tập</th>
+     </tr>
+    </thead>
+    <tbody>
+     ${DANH_SACH_QUYEN.map(q => `<tr>
+      <td><b>${esc(q.ten)}</b><div class="t2">${esc(q.desc || '')}</div></td>
+      ${['admin','lcd','cd','bbt'].map(rk => {
+       const ok = (QUYEN_THEO_VAI_TRO[rk] || []).includes(q.id);
+       return `<td class="c"><span class="pill ${ok ? 'p-good' : 'p-xs'}">${ok ? 'Có' : '–'}</span></td>`;
+      }).join('')}
+     </tr>`).join('')}
     </tbody>
    </table>
   </div>
  </div>`;
 };
 
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+ document.addEventListener('click', e => {
+  const tabBtn = e.target && e.target.closest ? e.target.closest('[data-utab]') : null;
+  if (tabBtn) {
+   state.userTab = tabBtn.dataset.utab;
+   render();
+  }
+ });
+ document.addEventListener('change', e => {
+  if (!e.target) return;
+  if (e.target.id === 'userRoleFilterSel') { state.userRoleFilter = e.target.value; render(); }
+  if (e.target.id === 'userStFilterSel') { state.userStFilter = e.target.value; render(); }
+ });
+ document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'userSearchInput') {
+   state.userQ = e.target.value;
+   clearTimeout(window._uSearchTimer);
+   window._uSearchTimer = setTimeout(() => render(), 180);
+  }
+ });
+}
+
+function createNonPersistedAuthClient() {
+ if (typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') return null;
+ const cfg = window.APP_CONFIG || {};
+ if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return null;
+ return window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+ });
+}
+
 function formMoiTaiKhoan() {
- dlgBody.innerHTML = `<h2>+ Cấp tài khoản người dùng mới</h2>
- <p class="sub">Tạo tài khoản xác thực qua Supabase Auth và phân quyền trong hệ thống.</p>
- <div class="f">
-  <label for="u_email">Email đăng ký</label>
-  <input id="u_email" type="email" placeholder="example@is.vnu.edu.vn" required>
- </div>
- <div class="f">
-  <label for="u_pass">Mật khẩu khởi tạo (tối thiểu 6 ký tự)</label>
-  <input id="u_pass" type="password" required>
- </div>
- <div class="f">
-  <label for="u_ten">Họ và tên người sử dụng</label>
-  <input id="u_ten" placeholder="Nguyễn Văn A" required>
- </div>
- <div class="f">
-  <label for="u_role">Vai trò</label>
-  <select id="u_role" onchange="doiVaiTroMoi()">
-   <option value="cd">BCH Chi đoàn</option>
-   <option value="lcd">BCH Liên chi đoàn</option>
-   <option value="bbt">Ban Biên tập / Giám sát</option>
-   <option value="admin">Quản trị viên (Admin)</option>
-  </select>
- </div>
- <div class="f" id="box_cd">
-  <label for="u_cdId">Chi đoàn phụ trách</label>
-  <select id="u_cdId">
-   ${DB.cd.map(c => `<option value="${c.id}">${esc(c.ma)} – ${esc(c.ten)}</option>`).join('')}
-  </select>
- </div>
- <div class="row">
-  <button type="button" id="huy">Hủy</button>
-  <button type="button" class="b-p end" id="tao">Tạo tài khoản</button>
+ if (!auth.isAdmin()) return alert('Chỉ Quản trị viên (Admin) mới có quyền cấp tài khoản.');
+ dlgBody.innerHTML = `<h2>Cấp tài khoản người dùng mới</h2>
+ <p class="sub">Tạo tài khoản qua Supabase Auth (không làm gián đoạn phiên Admin hiện tại) và khởi tạo hồ sơ phân quyền.</p>
+ <div id="newUserForm">
+  <div class="f">
+   <label for="u_email">Email đăng ký</label>
+   <input id="u_email" name="u_email" type="email" placeholder="example@vnu.edu.vn" required>
+  </div>
+  <div class="f">
+   <label for="u_pass">Mật khẩu khởi tạo (tối thiểu 6 ký tự)</label>
+   <input id="u_pass" name="u_pass" type="password" required>
+  </div>
+  <div class="f">
+   <label for="u_ten">Họ và tên người sử dụng</label>
+   <input id="u_ten" name="u_ten" placeholder="Nguyễn Văn A" required>
+  </div>
+  <div class="f">
+   <label for="u_role">Vai trò</label>
+   <select id="u_role" name="u_role" onchange="doiVaiTroMoi()">
+    <option value="cd">BCH Chi đoàn</option>
+    <option value="lcd">BCH Liên chi đoàn</option>
+    <option value="bbt">Ban Biên tập / Giám sát (chỉ đọc)</option>
+    <option value="admin">Quản trị viên (Admin)</option>
+   </select>
+  </div>
+  <div class="f" id="box_cd">
+   <label for="u_cdId">Chi đoàn phụ trách</label>
+   <select id="u_cdId" name="u_cdId">
+    <option value="">-- Chọn chi đoàn --</option>
+    ${DB.cd.map(c => `<option value="${c.id}">${esc(c.ma)} – ${esc(c.ten)}</option>`).join('')}
+   </select>
+  </div>
+  <div class="row">
+   <button type="button" id="huy">Huỷ</button>
+   <button type="button" class="b-p end" id="tao">Tạo tài khoản</button>
+  </div>
  </div>`;
  dlg.showModal();
+ doiVaiTroMoi();
  dlgBody.querySelector('#huy').onclick = () => dlg.close();
- dlgBody.querySelector('#tao').onclick = async () => {
-  const email = dlgBody.querySelector('#u_email').value.trim();
+ const btn = dlgBody.querySelector('#tao');
+ btn.onclick = async () => {
+  const email = dlgBody.querySelector('#u_email').value.trim().toLowerCase();
   const pass = dlgBody.querySelector('#u_pass').value;
   const ten = dlgBody.querySelector('#u_ten').value.trim();
   const role = dlgBody.querySelector('#u_role').value;
-  const cdId = role === 'cd' ? +dlgBody.querySelector('#u_cdId').value : null;
+  const cdVal = dlgBody.querySelector('#u_cdId').value;
+  const cdId = role === 'cd' ? (cdVal ? +cdVal : null) : null;
 
-  if (!email || !pass || !ten) {
-   alert('Vui lòng điền đầy đủ email, mật khẩu và họ tên.');
-   return;
-  }
+  const errs = {
+   u_email: VF.vEmail(email, true),
+   u_pass: !pass ? 'Vui lòng nhập mật khẩu khởi tạo.' : (pass.length < 6 ? 'Mật khẩu phải có tối thiểu 6 ký tự.' : ''),
+   u_ten: VF.vRequired(ten, 'họ và tên'),
+   u_cdId: role === 'cd' && !cdId ? 'Tài khoản Chi đoàn bắt buộc phải chọn Chi đoàn phụ trách.' : ''
+  };
+  if (!VF.applyFieldErrors('#newUserForm', errs)) return;
+
   const client = getSupabaseClient();
-  if (!client) {
-   alert('Chưa kết nối Supabase.');
-   return;
+  const signUpClient = createNonPersistedAuthClient() || client;
+  if (!client || !signUpClient) {
+   return VF.showFormBanner('#newUserForm', 'Chưa kết nối Supabase.', 'err');
   }
-  try {
-   const { data, error } = await client.auth.signUp({
+
+  await VF.runGuardedAction(btn, async () => {
+   const { data, error } = await signUpClient.auth.signUp({
     email,
     password: pass,
-    options: {
-     data: { ten, role }
-    }
+    options: { data: { ten, role } }
    });
    if (error) throw error;
-   if (data && data.user) {
-    const quyen = QUYEN_THEO_VAI_TRO[role] || [];
-    await client.from('profiles').insert({
-     id: data.user.id,
-     email,
-     ten,
-     role,
-     cd_id: cdId,
-     quyen,
-     active: true
-    });
-    alert('Đã tạo tài khoản thành công!');
-    dlg.close();
-    render();
-   }
-  } catch (err) {
-   alert('Lỗi tạo tài khoản: ' + err.message);
-  }
+   if (!data || !data.user) throw new Error('Supabase Auth không trả về thông tin user mới.');
+   const quyen = QUYEN_THEO_VAI_TRO[role] || [];
+   const { error: profErr } = await client.from('profiles').insert({
+    id: data.user.id,
+    email,
+    ten,
+    role,
+    cd_id: cdId,
+    quyen,
+    active: true
+   });
+   if (profErr) throw profErr;
+   auth.hienToast('Đã cấp tài khoản mới thành công');
+   dlg.close();
+   render();
+  }, { form: '#newUserForm', loadingText: 'Đang tạo…' });
  };
 }
 
@@ -816,74 +1074,137 @@ function doiVaiTroMoi() {
 }
 
 async function formSuaProfile(profileId) {
+ if (!auth.isAdmin()) return alert('Chỉ Quản trị viên (Admin) mới có quyền chỉnh sửa tài khoản.');
  const client = getSupabaseClient();
  if (!client) return;
- const { data: p } = await client.from('profiles').select('*').eq('id', profileId).single();
- if (!p) return;
+ const { data: p, error: fetchErr } = await client.from('profiles').select('*').eq('id', profileId).single();
+ if (fetchErr || !p) {
+  alert('Không tải được hồ sơ tài khoản: ' + (fetchErr ? fetchErr.message : 'Không tìm thấy bản ghi'));
+  return;
+ }
+ const isSelf = auth.currentUser && auth.currentUser.id === p.id;
+ const curQuyen = Array.isArray(p.quyen) ? p.quyen : (QUYEN_THEO_VAI_TRO[p.role] || []);
 
- dlgBody.innerHTML = `<h2>✏️ Chỉnh sửa tài khoản & phân quyền</h2>
+ dlg.classList.add('dlg-wide');
+ dlgBody.innerHTML = `<h2>Chỉnh sửa tài khoản &amp; phân quyền</h2>
  <p class="sub">${esc(p.ten)} (${esc(p.email)})</p>
- <div class="f">
-  <label for="ep_ten">Họ và tên</label>
-  <input id="ep_ten" value="${esc(p.ten)}">
- </div>
- <div class="f">
-  <label for="ep_role">Vai trò</label>
-  <select id="ep_role">
-   <option value="admin" ${p.role==='admin'?'selected':''}>Quản trị viên (Admin)</option>
-   <option value="lcd" ${p.role==='lcd'?'selected':''}>BCH Liên chi đoàn</option>
-   <option value="cd" ${p.role==='cd'?'selected':''}>BCH Chi đoàn</option>
-   <option value="bbt" ${p.role==='bbt'?'selected':''}>Ban Biên tập / Giám sát</option>
-  </select>
- </div>
- <div class="f">
-  <label for="ep_cdId">Chi đoàn (nếu vai trò Chi đoàn)</label>
-  <select id="ep_cdId">
-   <option value="">(Không thuộc chi đoàn)</option>
-   ${DB.cd.map(c => `<option value="${c.id}" ${p.cd_id===c.id?'selected':''}>${esc(c.ma)} – ${esc(c.ten)}</option>`).join('')}
-  </select>
- </div>
- <div class="f">
-  <label><input type="checkbox" id="ep_active" ${p.active!==false?'checked':''}> Tài khoản đang hoạt động (Bỏ chọn để khóa)</label>
- </div>
- <div class="row">
-  <button type="button" id="huy">Hủy</button>
-  <button type="button" class="b-p end" id="luu">Lưu thay đổi</button>
+ <div id="editProfileForm">
+  <div class="grid g2" style="gap:12px">
+   <div class="f">
+    <label for="ep_ten">Họ và tên</label>
+    <input id="ep_ten" name="ep_ten" value="${esc(p.ten)}" required>
+   </div>
+   <div class="f">
+    <label for="ep_role">Vai trò chính</label>
+    <select id="ep_role" name="ep_role">
+     <option value="admin" ${p.role==='admin'?'selected':''}>Quản trị viên (Admin)</option>
+     <option value="lcd" ${p.role==='lcd'?'selected':''}>BCH Liên chi đoàn</option>
+     <option value="cd" ${p.role==='cd'?'selected':''}>BCH Chi đoàn</option>
+     <option value="bbt" ${p.role==='bbt'?'selected':''}>Ban Biên tập / Giám sát (chỉ đọc)</option>
+    </select>
+   </div>
+  </div>
+  <div class="f" id="ep_cd_wrap">
+   <label for="ep_cdId">Chi đoàn (bắt buộc nếu vai trò là Chi đoàn)</label>
+   <select id="ep_cdId" name="ep_cdId">
+    <option value="">(Không thuộc chi đoàn)</option>
+    ${DB.cd.map(c => `<option value="${c.id}" ${p.cd_id===c.id?'selected':''}>${esc(c.ma)} – ${esc(c.ten)}</option>`).join('')}
+   </select>
+  </div>
+  <div class="f">
+   <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+    <input type="checkbox" id="ep_active" ${p.active!==false?'checked':''} ${isSelf?'disabled':''} style="width:auto">
+    <span>Tài khoản đang hoạt động ${isSelf ? '(Không thể tự khóa tài khoản đang đăng nhập)' : '(Bỏ chọn để khóa truy cập)'}</span>
+   </label>
+  </div>
+  <div class="f">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+    <label style="margin:0">Quyền chi tiết áp dụng</label>
+    <button type="button" class="b-s" id="ep_reset_preset">Áp dụng bộ quyền mặc định của vai trò</button>
+   </div>
+   <div class="perm-grid">
+    ${DANH_SACH_QUYEN.map(q => `<label class="perm-chk">
+     <input type="checkbox" name="ep_quyen" value="${esc(q.id)}" ${curQuyen.includes(q.id)?'checked':''}>
+     <span><b>${esc(q.ten)}</b><small>${esc(q.desc || '')}</small></span>
+    </label>`).join('')}
+   </div>
+  </div>
+  <div class="row" style="margin-top:14px">
+   <button type="button" class="b-s" id="ep_send_reset">Gửi email đặt lại mật khẩu</button>
+   <button type="button" id="huy" class="end">Huỷ</button>
+   <button type="button" class="b-p" id="luu">Lưu thay đổi</button>
+  </div>
  </div>`;
  dlg.showModal();
- dlgBody.querySelector('#huy').onclick = () => dlg.close();
- dlgBody.querySelector('#luu').onclick = async () => {
+
+ const roleSelEl = dlgBody.querySelector('#ep_role');
+ const cdWrapEl = dlgBody.querySelector('#ep_cd_wrap');
+ const syncCdVis = () => {
+  if (cdWrapEl && roleSelEl) cdWrapEl.style.display = roleSelEl.value === 'cd' ? 'block' : 'none';
+ };
+ syncCdVis();
+ roleSelEl.onchange = () => {
+  syncCdVis();
+  const preset = QUYEN_THEO_VAI_TRO[roleSelEl.value] || [];
+  dlgBody.querySelectorAll('input[name="ep_quyen"]').forEach(cb => {
+   cb.checked = preset.includes(cb.value);
+  });
+ };
+ dlgBody.querySelector('#ep_reset_preset').onclick = () => {
+  const preset = QUYEN_THEO_VAI_TRO[roleSelEl.value] || [];
+  dlgBody.querySelectorAll('input[name="ep_quyen"]').forEach(cb => {
+   cb.checked = preset.includes(cb.value);
+  });
+ };
+ dlgBody.querySelector('#huy').onclick = () => { dlg.close(); dlg.classList.remove('dlg-wide'); };
+
+ const btnResetMail = dlgBody.querySelector('#ep_send_reset');
+ btnResetMail.onclick = () => VF.runGuardedAction(btnResetMail, async () => {
+  const out = await auth.quenMatKhau(p.email);
+  if (!out.ok) throw new Error(out.msg);
+  auth.hienToast('Đã gửi email đặt lại mật khẩu tới ' + p.email);
+ }, { form: '#editProfileForm', loadingText: 'Đang gửi…', idempotent: true });
+
+ const btnSave = dlgBody.querySelector('#luu');
+ btnSave.onclick = async () => {
   const ten = dlgBody.querySelector('#ep_ten').value.trim();
-  const role = dlgBody.querySelector('#ep_role').value;
+  const role = roleSelEl.value;
   const cdVal = dlgBody.querySelector('#ep_cdId').value;
   const cdId = (role === 'cd' && cdVal) ? +cdVal : null;
-  const active = dlgBody.querySelector('#ep_active').checked;
+  const active = isSelf ? true : dlgBody.querySelector('#ep_active').checked;
+  const quyen = Array.from(dlgBody.querySelectorAll('input[name="ep_quyen"]:checked')).map(cb => cb.value);
 
-  const { error } = await client.from('profiles').update({
-   ten,
-   role,
-   cd_id: cdId,
-   active
-  }).eq('id', profileId);
+  const errs = {
+   ep_ten: VF.vRequired(ten, 'họ và tên'),
+   ep_cdId: role === 'cd' && !cdId ? 'Vai trò Chi đoàn cần chọn Chi đoàn phụ trách.' : ''
+  };
+  if (!VF.applyFieldErrors('#editProfileForm', errs)) return;
 
-  if (error) {
-   alert('Lỗi cập nhật hồ sơ: ' + error.message);
-  } else {
-   alert('Đã cập nhật hồ sơ thành công!');
+  await VF.runGuardedAction(btnSave, async () => {
+   const { error } = await client.from('profiles').update({
+    ten,
+    role,
+    cd_id: cdId,
+    quyen,
+    active
+   }).eq('id', profileId);
+   if (error) throw error;
+   auth.hienToast('Đã cập nhật phân quyền tài khoản');
    dlg.close();
+   dlg.classList.remove('dlg-wide');
    render();
-  }
+  }, { form: '#editProfileForm', loadingText: 'Đang lưu…', idempotent: true });
  };
 }
 
 function moHuongDanPhanQuyen() {
- dlgBody.innerHTML = `<h2>ℹ️ Cơ chế Phân quyền & Bảo mật</h2>
+ dlgBody.innerHTML = `<h2>Cơ chế Phân quyền &amp; Bảo mật</h2>
  <p class="sub">Ranh giới danh tính và phân quyền dựa trên Supabase RLS</p>
  <div class="card" style="line-height:1.6;font-size:13px">
   <p><b>1. Quản trị viên (Admin):</b> Toàn quyền cấu hình, khởi tạo dữ liệu và quản lý tài khoản người dùng.</p>
-  <p><b>2. BCH Liên chi đoàn (LCĐ):</b> Quản lý tiến độ công tác, duyệt báo cáo và đánh giá KPI. Không can thiệp trái phép vào tài khoản Admin.</p>
-  <p><b>3. BCH Chi đoàn (CD):</b> Chỉ có quyền nộp báo cáo, khai báo hoạt động và quản lý đoàn viên của đúng Chi đoàn mình được phân công.</p>
-  <p><b>4. Ban Biên tập (BBT):</b> Chế độ chỉ đọc dữ liệu tối thiểu phục vụ công tác truyền thông.</p>
+  <p><b>2. BCH Liên chi đoàn (LCĐ):</b> Quản lý tiến độ công tác, duyệt báo cáo và đánh giá KPI. Không truy cập trang Quản trị tài khoản Admin.</p>
+  <p><b>3. BCH Chi đoàn (CD):</b> Chỉ nộp báo cáo, khai báo hoạt động và quản lý đoàn viên của đúng Chi đoàn mình được phân công.</p>
+  <p><b>4. Ban Biên tập (BBT):</b> Chế độ chỉ đọc ở góc nhìn Liên chi đoàn phục vụ giám sát và truyền thông.</p>
  </div>
  <div class="row"><button type="button" class="b-p end" onclick="dlg.close()">Đã hiểu</button></div>`;
  dlg.showModal();

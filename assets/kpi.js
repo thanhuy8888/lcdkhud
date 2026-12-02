@@ -12,7 +12,9 @@ function diemKH(k,c){
  if(!k.chiTieu)return {diem:0,ty:0,b:null};
  const b=bcOf(k.id,c.id);
  if(!b||b.status!=='ok') return {diem:0,ty:0,b};
- const ty=Math.min(1,b.soLuot/chiTieuSo(k,c));
+ const ct=chiTieuSo(k,c);
+ if(ct<=0) return {diem:0,ty:0,b};
+ const ty=Math.min(1,b.soLuot/ct);
  return {diem:+(k.diem*ty*(b.treHan?TRE_PHAT:1)).toFixed(1),ty,b};
 }
 function kpi(cdId){
@@ -25,28 +27,28 @@ function kpi(cdId){
   const raw=ds.reduce((s,n)=>s+n.diem,0);
   return {...cr,raw:+raw.toFixed(1),diem:+Math.min(raw,cr.max).toFixed(1),nguon:ds};
  });
- const tong=Math.round(Math.max(0,chiTiet.reduce((s,x)=>s+x.diem,0)-c.diemTru));
- return {chiTiet,diemTru:c.diemTru,tong,xl:xepLoai(tong),
+ const tong=Math.round(Math.max(0,chiTiet.reduce((s,x)=>s+x.diem,0)-(c.diemTru||0)));
+ return {chiTiet,diemTru:c.diemTru||0,tong,xl:xepLoai(tong),
   soKH:DB.bc.filter(b=>b.cdId===cdId&&b.status==='ok').length,
   cho:DB.bc.filter(b=>b.cdId===cdId&&b.status==='wait').length+DB.hd.filter(h=>h.cdId===cdId&&h.status==='wait').length,
   luot:DB.bc.filter(b=>b.cdId===cdId&&b.status==='ok').reduce((s,b)=>s+b.soLuot,0)};
 }
 /** Mức huy động: trung bình mỗi sinh viên tham gia bao nhiêu lượt hoạt động. */
-const huyDong=id=>+(kpi(id).luot/CD(id).siSo).toFixed(1);
+const huyDong=id=>{const ss=CD(id).siSo;return ss>0?+(kpi(id).luot/ss).toFixed(1):0;};
 const bangXH=()=>DB.cd.map(c=>({...c,...kpi(c.id)})).sort((a,b)=>b.tong-a.tong);
 /** Thống kê 1 kế hoạch trên toàn Liên chi đoàn */
 function thongKeKH(k){
  if(!k.chiTieu)return {rows:[],luot:0,dat:0,nop:0,duyet:0,tbTy:0};
  const rows=DB.cd.map(c=>{
   const b=bcOf(k.id,c.id),ct=chiTieuSo(k,c);
-  const ty=b&&b.status!=='no'?Math.round(b.soLuot/ct*100):0;
+  const ty=b&&b.status!=='no'&&ct>0?Math.round(b.soLuot/ct*100):0;
   return {cd:c,b,ct,ty,luot:b&&b.status!=='no'?b.soLuot:0,diem:diemKH(k,c).diem};
  });
  return {rows,luot:rows.reduce((s,r)=>s+r.luot,0),
   dat:rows.filter(r=>r.ty>=100).length,
   nop:rows.filter(r=>r.b).length,
   duyet:rows.filter(r=>r.b&&r.b.status==='ok').length,
-  tbTy:Math.round(rows.reduce((s,r)=>s+Math.min(150,r.ty),0)/rows.length)};
+  tbTy:rows.length?Math.round(rows.reduce((s,r)=>s+Math.min(150,r.ty),0)/rows.length):0};
 }
 /* ===== Đánh giá uỷ viên BCH Liên chi đoàn (thang 100) ===== */
 const BCRIT=[
@@ -70,24 +72,25 @@ function chuyenCan(nsId){
 const mucHT=k=>{
  if(!k.chiTieu)return k.tienDo==='xong'?100:k.tienDo==='dang'?60:0;
  const t=thongKeKH(k);
- return Math.round(0.6*Math.min(100,t.tbTy)+0.4*t.nop/DB.cd.length*100);
+ const nopTy=DB.cd.length?(t.nop/DB.cd.length*100):0;
+ return Math.round(0.6*Math.min(100,t.tbTy)+0.4*nopTy);
 };
-const nhiemVu=id=>{const ks=DB.kh.filter(k=>k.ptIds.includes(id));
+const nhiemVu=id=>{const ks=DB.kh.filter(k=>(k.ptIds||[]).includes(id));
  return {giao:ks.length,xong:ks.filter(k=>k.tienDo==='xong').length,
   tre:ks.filter(k=>k.hanChot<TODAY&&k.tienDo!=='xong').length}};
 function kpiBCH(id){
  const u=UV(id);
- const khs=DB.kh.filter(k=>k.ptIds.includes(id)&&k.batDau<=TODAY).map(k=>({k,ht:mucHT(k)}));
- const cds=u.theoDoi.length?u.theoDoi:DB.cd.map(c=>c.id);
- const tbCD=cds.reduce((s,i)=>s+kpi(i).tong,0)/cds.length/100;
- const ton=DB.bc.filter(b=>b.status==='wait'&&KH(b.khId).ptIds.includes(id)).length
-  +DB.kh.filter(k=>k.ptIds.includes(id)&&k.chiTieu&&k.hanChot<TODAY&&k.batBuoc&&DB.cd.some(c=>!bcOf(k.id,c.id))).length;
+ const khs=DB.kh.filter(k=>(k.ptIds||[]).includes(id)&&k.batDau<=TODAY).map(k=>({k,ht:mucHT(k)}));
+ const cds=(u.theoDoi&&u.theoDoi.length)?u.theoDoi:DB.cd.map(c=>c.id);
+ const tbCD=cds.length?(cds.reduce((s,i)=>s+kpi(i).tong,0)/cds.length/100):0;
+ const ton=DB.bc.filter(b=>b.status==='wait'&&(KH(b.khId).ptIds||[]).includes(id)).length
+  +DB.kh.filter(k=>(k.ptIds||[]).includes(id)&&k.chiTieu&&k.hanChot<TODAY&&k.batBuoc&&DB.cd.some(c=>!bcOf(k.id,c.id))).length;
  const cc=chuyenCan(id),nv=nhiemVu(id);
  const ct=[
   {...BCRIT[0],diem:+(35*(khs.length?khs.reduce((s,x)=>s+x.ht,0)/khs.length/100:0)).toFixed(1),
    ghi:khs.length?khs.map(x=>x.k.ma).join(', '):'chưa có đầu việc nào đã bắt đầu'},
   {...BCRIT[1],diem:+(25*tbCD).toFixed(1),
-   ghi:u.theoDoi.length?u.theoDoi.map(i=>CD(i).ma).join(', '):'theo dõi chung toàn khoa'},
+   ghi:(u.theoDoi&&u.theoDoi.length)?u.theoDoi.map(i=>CD(i).ma).join(', '):(cds.length?'theo dõi chung toàn khoa':'chưa có chi đoàn')},
   {...BCRIT[2],diem:Math.max(0,20-4*ton),
    ghi:ton?ton+' hồ sơ tồn (chờ duyệt hoặc chi đoàn quá hạn chưa nộp)':'không còn hồ sơ tồn đọng'},
   {...BCRIT[3],diem:+(12*cc.ty+8*nv.xong/Math.max(1,nv.giao)).toFixed(1),

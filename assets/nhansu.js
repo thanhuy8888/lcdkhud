@@ -1,21 +1,22 @@
 /* Trang nhân sự và đánh giá BCH Liên chi đoàn. */
 /* ===================== TRANG — ĐÁNH GIÁ BCH LIÊN CHI ĐOÀN ===================== */
 PAGES.bch = function () {
+ const ro = typeof isReadOnly === 'function' && isReadOnly();
  const bs = bangBCH(), ngan = t => t.split(' ').slice(-2).join(' ');
  const tb = Math.round(bs.reduce((s, x) => s + x.tong, 0) / (bs.length || 1));
  const hopTB = Math.round(DB.ns.reduce((s, u) => s + chuyenCan(u.id).ty, 0) / (DB.ns.length || 1) * 100);
  const bf = state.bf || 'all';
  const dsNS = DB.ns.filter(u => bf === 'all' || u.ban === bf);
- const coQuyenSua = state.role !== 'cd' && (coQuyen('ql_nhansu') || isAdmin());
+ const coQuyenSua = !ro && state.role !== 'cd' && (coQuyen('ql_nhansu') || isAdmin());
 
- return `<div class="head"><div><h1>Nhân sự và đánh giá BCH Liên chi đoàn</h1>
+ return `<div class="page-head"><div><h1>Nhân sự và đánh giá BCH Liên chi đoàn</h1>
   <p class="sub">${DB.ns.length} nhân sự thuộc ${new Set(DB.ns.map(u => u.ban)).size} ban chuyên môn · ${bs.length} uỷ viên BCH được chấm điểm.</p></div>
-  ${coQuyenSua ? '<button class="b-p end" onclick="formUV()">+ Thêm nhân sự</button>' : ''}</div>
+  ${coQuyenSua ? '<button class="b-p end" onclick="formUV()" type="button">+ Thêm nhân sự</button>' : ''}</div>
  <div class="grid g4">
-  ${tile('Nhân sự Liên chi đoàn', DB.ns.length, bs.length + ' UV BCH · ' + DB.ns.filter(u => u.nhom === 'bcm').length + ' thành viên ban · ' + DB.ns.filter(u => u.nhom === 'nguon').length + ' cán bộ nguồn')}
-  ${tile('Điểm BCH trung bình', tb + '<span style="font-size:15px;color:var(--muted)">/100</span>', pillXL(xepLoai(tb)))}
-  ${tile('Tỷ lệ dự sinh hoạt', hopTB + '%', buoiDaHop().length + ' buổi đã tổ chức')}
-  ${tile('Hồ sơ tồn đọng', bs.reduce((s, x) => s + x.ton, 0), 'Hồ sơ chờ duyệt và chi đoàn quá hạn')}
+  ${tile('Nhân sự Liên chi đoàn', DB.ns.length, bs.length + ' UV BCH · ' + DB.ns.filter(u => u.nhom === 'bcm').length + ' thành viên ban · ' + DB.ns.filter(u => u.nhom === 'nguon').length + ' cán bộ nguồn', { tone: 'navy' })}
+  ${tile('Điểm BCH trung bình', tb + '<span style="font-size:15px;color:var(--muted)">/100</span>', pillXL(xepLoai(tb)), { tone: 'primary' })}
+  ${tile('Tỷ lệ dự sinh hoạt', hopTB + '%', buoiDaHop().length + ' buổi đã tổ chức', { tone: 'good' })}
+  ${tile('Hồ sơ tồn đọng', bs.reduce((s, x) => s + x.ton, 0), 'Hồ sơ chờ duyệt và chi đoàn quá hạn', { tone: 'warn' })}
  </div>
  <div class="card"><header><h3>Nhân sự theo ban chuyên môn</h3>
   <div class="end row"><label class="t2" for="bfSel">Ban</label>
@@ -23,20 +24,20 @@ PAGES.bch = function () {
   ${BAN.map(b => `<option value="${esc(b)}"${bf === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select></div></header>
  <div class="scroll"><table><thead><tr><th>Họ và tên</th><th>Vai trò</th><th>Ban</th><th>Lớp</th><th>SĐT</th>
   <th>Chi đoàn đỡ đầu</th><th class="n">Dự họp</th><th></th></tr></thead>
- <tbody>${NHOM.map(([key, tenN]) => {
+ <tbody>${dsNS.length ? NHOM.map(([key, tenN]) => {
   const nh = dsNS.filter(u => u.nhom === key);
   if (!nh.length) return '';
   return `<tr><td colspan="8" style="padding-top:14px;font:600 11.5px var(--ff);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)">${tenN} · ${nh.length} người</td></tr>`
    + nh.map(u => {
     const cc = chuyenCan(u.id);
-    const fbLink = u.fb ? '<br>' + hienThiLink(u.fb, 'FB', coQuyenSua ? {
+    const fbLink = u.fb ? '<br>' + (ro ? (isSafeUrl(u.fb) ? `<a class="link-badge" href="${esc(u.fb)}" target="_blank" rel="noopener">FB</a>` : '') : hienThiLink(u.fb, 'FB', coQuyenSua ? {
      tieuDe: 'Link FB: ' + u.ten,
      url: u.fb,
      onSave: async v => {
       await dataApi.luuNS({ ...u, fb: v }, { isUpdate: true });
       render();
      }
-    } : null) : '';
+    } : null)) : '';
 
     return `<tr>
      <td><b>${esc(u.ten)}</b>${u.bch ? ' ' + pill('BCH', 'p-xs') : ''}</td>
@@ -44,9 +45,9 @@ PAGES.bch = function () {
      <td class="t2">${u.sdt ? esc(u.sdt) : '–'}${fbLink}</td>
      <td class="t2">${u.theoDoi.length ? u.theoDoi.map(i => esc(CD(i).ma)).join(', ') : '–'}</td>
      <td class="n">${cc.co}/${cc.tong}${cc.vang >= VANG_CANH_BAO ? ' ' + pill('vắng ' + cc.vang, 'p-crit') : ''}</td>
-     <td class="n">${coQuyenSua ? `<button class="b-s" onclick="formUV(${u.id})">Sửa</button>` : ''}</td></tr>`;
+     <td class="n">${coQuyenSua ? `<button type="button" class="b-s" onclick="formUV(${u.id})">Sửa</button>` : ''}</td></tr>`;
    }).join('');
- }).join('')}</tbody></table></div></div>
+ }).join('') : `<tr><td colspan="8">${renderEmptyState({ title: 'Chưa có nhân sự trong danh sách', desc: 'Thêm nhân sự Liên chi đoàn hoặc đổi bộ lọc ban chuyên môn.' })}</td></tr>`}</tbody></table></div></div>
  <div class="note" style="margin-top:14px">Thang điểm uỷ viên BCH: ${BCRIT.map(c => c.ten + ' (' + c.max + 'đ)').join(' · ')}.
   Ba tiêu chí đầu lấy thẳng từ kết quả công tác và số liệu chi đoàn; tiêu chí cuối lấy từ bảng điểm danh sinh hoạt.</div>
  <div class="grid g2">
@@ -89,29 +90,31 @@ function xemUV(id) {
 }
 
 function formUV(id) {
- if (state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
+ if ((typeof isReadOnly === 'function' && isReadOnly()) || state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
   alert('Bạn không có quyền quản lý nhân sự Liên chi đoàn.');
   return;
  }
  const u = id ? UV(id) : { ten: '', vaiTro: 'Thành viên', ban: 'Ban Phong trào', lop: '', sdt: '', mssv: '', fb: '', bch: 0, theoDoi: [] };
  dlgBody.innerHTML = `<h2>${id ? 'Sửa' : 'Thêm'} nhân sự Liên chi đoàn</h2>
- <div class="f"><label for="u_ten">Họ và tên</label><input id="u_ten" value="${esc(u.ten)}"></div>
- <div class="row" style="gap:10px"><div class="f" style="flex:1"><label for="u_cv">Vai trò</label>
-  <select id="u_cv">${VAITRO.map(v => `<option${v === u.vaiTro ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
- <div class="f" style="flex:1.4"><label for="u_ban">Ban chuyên môn</label>
-  <select id="u_ban">${BAN.map(v => `<option${v === u.ban ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
- <div class="row" style="gap:10px"><div class="f" style="flex:1"><label for="u_lop">Lớp</label><input id="u_lop" value="${esc(u.lop)}"></div>
- <div class="f" style="flex:1"><label for="u_mssv">MSSV</label><input id="u_mssv" value="${esc(u.mssv)}"></div>
- <div class="f" style="flex:1"><label for="u_sdt">Số điện thoại</label><input id="u_sdt" value="${esc(u.sdt)}"></div></div>
- <div class="f"><label for="u_fb">Link Facebook</label><input id="u_fb" value="${esc(u.fb)}"></div>
- <div class="row" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="b-s" id="u_test_fb">🔗 Thử mở link Facebook</button></div>
- <div class="f"><label for="u_nhom">Thuộc khối</label><select id="u_nhom">
-  ${NHOM.map(([v, t]) => `<option value="${v}"${(u.nhom || 'bcm') === v ? ' selected' : ''}>${t}${v === 'bch' ? ' (được chấm điểm)' : ''}</option>`).join('')}</select></div>
- <div class="f"><label>Chi đoàn được phân công đỡ đầu</label>
-  <div class="row">${DB.cd.map(c => `<label class="t2" style="display:flex;gap:5px;align-items:center">
-   <input type="checkbox" class="u_cd" value="${c.id}" ${u.theoDoi.includes(c.id) ? 'checked' : ''}>${esc(c.ma)}</label>`).join('')}</div></div>
- <div class="row"><button type="button" id="huy">Huỷ</button>${id ? '<button type="button" class="b-no" id="btn_xoa">Xoá</button>' : ''}
-  <button type="button" class="b-p end" id="luu">Lưu</button></div>`;
+ <div id="uvForm">
+  <div class="f"><label for="u_ten">Họ và tên</label><input id="u_ten" name="u_ten" value="${esc(u.ten)}"></div>
+  <div class="row" style="gap:10px"><div class="f" style="flex:1"><label for="u_cv">Vai trò</label>
+   <select id="u_cv" name="u_cv">${VAITRO.map(v => `<option${v === u.vaiTro ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+  <div class="f" style="flex:1.4"><label for="u_ban">Ban chuyên môn</label>
+   <select id="u_ban" name="u_ban">${BAN.map(v => `<option${v === u.ban ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
+  <div class="row" style="gap:10px"><div class="f" style="flex:1"><label for="u_lop">Lớp</label><input id="u_lop" name="u_lop" value="${esc(u.lop)}"></div>
+  <div class="f" style="flex:1"><label for="u_mssv">MSSV (giữ số 0 đầu)</label><input id="u_mssv" name="u_mssv" value="${esc(u.mssv)}"></div>
+  <div class="f" style="flex:1"><label for="u_sdt">Số điện thoại</label><input id="u_sdt" name="u_sdt" value="${esc(u.sdt)}"></div></div>
+  <div class="f"><label for="u_fb">Link Facebook (tùy chọn)</label><input id="u_fb" name="u_fb" value="${esc(u.fb)}" placeholder="https://facebook.com/..."></div>
+  <div class="row" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="b-s" id="u_test_fb">Thử mở link Facebook</button></div>
+  <div class="f"><label for="u_nhom">Thuộc khối</label><select id="u_nhom" name="u_nhom">
+   ${NHOM.map(([v, t]) => `<option value="${v}"${(u.nhom || 'bcm') === v ? ' selected' : ''}>${t}${v === 'bch' ? ' (được chấm điểm)' : ''}</option>`).join('')}</select></div>
+  <div class="f"><label>Chi đoàn được phân công đỡ đầu</label>
+   <div class="row">${DB.cd.map(c => `<label class="t2" style="display:flex;gap:5px;align-items:center">
+    <input type="checkbox" class="u_cd" value="${c.id}" ${u.theoDoi.includes(c.id) ? 'checked' : ''}>${esc(c.ma)}</label>`).join('')}</div></div>
+  <div class="row"><button type="button" id="huy">Huỷ</button>${id ? '<button type="button" class="b-no" id="btn_xoa">Xoá</button>' : ''}
+   <button type="button" class="b-p end" id="luu">Lưu</button></div>
+ </div>`;
  dlg.showModal();
 
  const huy = dlgBody.querySelector('#huy');
@@ -124,9 +127,10 @@ function formUV(id) {
 
  dlgBody.querySelector('#u_test_fb').onclick = () => {
   const v = dlgBody.querySelector('#u_fb').value.trim();
-  if (!v) return alert('Vui lòng nhập link Facebook trước khi thử mở!');
+  if (!v) return VF.showFormBanner('#uvForm', 'Vui lòng nhập link Facebook trước khi thử mở.', 'err');
   const link = chuanHoaLink(v);
-  if (!link) return alert('Đường dẫn không hợp lệ hoặc không an toàn.');
+  if (!link) return VF.applyFieldErrors('#uvForm', { u_fb: 'Đường dẫn không hợp lệ hoặc không an toàn.' });
+  VF.clearFormErrors('#uvForm');
   window.open(link, '_blank', 'noopener,noreferrer');
  };
 
@@ -141,57 +145,59 @@ function formUV(id) {
  const luu = dlgBody.querySelector('#luu');
 
  luu.onclick = async () => {
-  if (!u_ten.value.trim()) return u_ten.focus();
+  const ten = u_ten.value.trim();
+  const mssv = typeof chuanHoaMaSo === 'function' ? chuanHoaMaSo(u_mssv.value) : u_mssv.value.trim();
+  const sdt = typeof chuanHoaMaSo === 'function' ? chuanHoaMaSo(u_sdt.value) : u_sdt.value.trim();
   const rawFb = u_fb.value.trim();
-  const safeFb = isSafeUrl(rawFb) ? rawFb : (rawFb ? esc(rawFb) : '');
+  const cleanFb = rawFb ? chuanHoaLink(rawFb) : '';
+  const errs = {
+   u_ten: VF.vRequired(ten, 'họ và tên nhân sự'),
+   u_mssv: mssv ? VF.vCodeString(mssv, 'MSSV', { required: false, minLen: 4, maxLen: 20, pattern: /^[A-Za-z0-9_-]+$/, patternMsg: 'MSSV chỉ gồm chữ, số, dấu - hoặc _.' }) : '',
+   u_sdt: VF.vPhoneOptional(sdt),
+   u_fb: rawFb ? (cleanFb ? VF.vSafeUrlOptional(cleanFb, 'Link Facebook') : 'Đường dẫn Facebook không hợp lệ (chỉ chấp nhận https:// hoặc http://).') : ''
+  };
+  if (!VF.applyFieldErrors('#uvForm', errs)) return;
+
   const o = {
-   ten: u_ten.value.trim(),
+   ten,
    vaiTro: u_cv.value,
    ban: u_ban.value,
    lop: u_lop.value.trim(),
-   mssv: u_mssv.value.trim(),
-   sdt: u_sdt.value.trim(),
-   fb: safeFb,
+   mssv,
+   sdt,
+   fb: cleanFb || '',
    nhom: u_nhom.value,
    bch: u_nhom.value === 'bch' ? 1 : 0,
    theoDoi: [...dlgBody.querySelectorAll('.u_cd:checked')].map(i => +i.value)
   };
 
-  luu.disabled = true;
-  luu.textContent = 'Đang lưu...';
-
-  try {
+  await VF.runGuardedAction(luu, async () => {
    if (id) {
     const cu = UV(id);
     await dataApi.luuNS({ ...cu, ...o, id }, { isUpdate: true });
    } else {
     await dataApi.luuNS(o, { isNew: true });
    }
+   if (typeof auth !== 'undefined' && auth.hienToast) auth.hienToast(id ? 'Đã cập nhật nhân sự' : 'Đã thêm nhân sự mới');
    dlg.close();
    render();
-  } catch (e) {
-   console.error('Lỗi khi lưu nhân sự:', e);
-   luu.disabled = false;
-   luu.textContent = 'Lưu';
-   alert('Lưu lên máy chủ thất bại: ' + (e.message || e));
-  }
+  }, { form: '#uvForm', loadingText: 'Đang lưu...' });
  };
 }
 
 function xoaUV(id) {
- if (state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
+ if ((typeof isReadOnly === 'function' && isReadOnly()) || state.role === 'cd' || (!coQuyen('ql_nhansu') && !isAdmin())) {
   alert('Bạn không có quyền xoá nhân sự Liên chi đoàn.');
   return;
  }
  const u = UV(id);
  dlg.close();
- xacNhan('Xoá nhân sự?', u.ten + ' sẽ bị xoá khỏi danh sách và khỏi các bảng điểm danh.', async () => {
-  try {
+ xacNhan('Xoá nhân sự?', u.ten + ' sẽ bị xoá khỏi danh sách và khỏi các bảng điểm danh.', async (btnOk) => {
+  await VF.runGuardedAction(btnOk, async () => {
    await dataApi.xoaNS(id);
+   if (typeof auth !== 'undefined' && auth.hienToast) auth.hienToast('Đã xoá nhân sự');
+   dlg.close();
    render();
-  } catch (e) {
-   console.error('Lỗi khi xoá nhân sự trên máy chủ:', e);
-   alert('Xoá nhân sự trên máy chủ thất bại: ' + (e.message || e));
-  }
+  }, { form: dlgBody, loadingText: 'Đang xoá...', idempotent: true });
  });
 }

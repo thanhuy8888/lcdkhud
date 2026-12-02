@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KHUD CDS</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { background:#f4f7fc;color:#0f1e36;font:14px system-ui,sans-serif }
+    .toolbar { display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 20px;background:#fff;border-bottom:1px solid #e2e9f3 }
+    .toolbar select { max-width:100%;padding:7px 10px;border:1px solid #ccd7e8;border-radius:7px;background:white }
+    .viewport { overflow:auto;min-height:calc(100vh - 61px) }
+    .surface { position:relative;margin-inline:auto }
+    iframe { border:0;position:absolute;inset:0;transform-origin:top left }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <strong>KHUD CDS</strong>
+    <label for="screens">Màn hình</label>
+    <select id="screens"></select>
+    <span id="screen-count"></span>
+  </header>
+  <main class="viewport"><div class="surface"><iframe title="Giao diện KHUD CDS"></iframe></div></main>
+  <script src="frames.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
